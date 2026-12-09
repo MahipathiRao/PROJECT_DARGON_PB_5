@@ -24,7 +24,7 @@ These are the parts that make the tool safe to use. They are enforced in code, n
 |---|---|
 | Never "pre-qualified" | The engine returns `likely_eligible`, `possibly_eligible`, `needs_verification` or `not_eligible`. The wording check in `engine/guardrails.py` blocks "guaranteed", "pre-qualified", "approved", "assured", "entitled" and "confirmed eligible" in any text the engine writes. |
 | No guessing | A rule returns `PASS` only when the profile meets a stated rule. If the data does not state the rule, or the user has not answered, the rule is `UNVERIFIED`. A scheme is `likely_eligible` only when every rule passes and no unresolved condition remains. |
-| No rules, no score | 16 of the 31 schemes have no machine-readable rules. They can never be `likely_eligible`. They are shown with the official link and the text "read the terms and conditions". |
+| No rules, no score | 14 of the 31 schemes have no machine-readable rules. They can never be `likely_eligible`. They are shown with the official link and the text "read the terms and conditions". |
 | No sensitive IDs | `mask_sensitive()` removes Aadhaar, PAN and bank-like numbers before extraction and before matching. The UI warns the user not to type them. |
 | Traceable | Every scheme file carries `official_source` and `last_verified`. Every rule in the result carries a `source` object with the page, the rule basis and the date, and the UI shows it under the rule. `data/verification_log.csv` records who checked what and when. |
 
@@ -47,7 +47,8 @@ The rule engine is deterministic. There is no LLM in the matching path, so the s
 - Source: `AP_Government_Schemes_Eligibility_Documents_2026.xlsx`, converted by `scripts/extract_schemes.py` with the standard library only.
 - Curated rules for schemes the extractor could not parse live in `data/rule_overrides.yaml`.
 - `last_verified` in each file is the date the rule set was compiled from the dataset. It is **not** a fresh check of each portal. A test fails if any scheme has no date.
-- Rule coverage: 11 converted, 4 partial, 16 not structurable.
+- Rule coverage: 11 converted, 6 partial, 14 not structurable, 23 rules in all.
+- `GET /api/meta` returns these counts, the oldest and newest `last_verified` date, and the list of languages. It is the quickest way to see data quality.
 
 ## Run it locally
 
@@ -64,12 +65,24 @@ npm run dev
 
 Open http://localhost:5173. The Vite dev server proxies `/api` to port 8000.
 
+## Run it with Docker
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080 for the app and http://localhost:8000/docs for the API. The image runs the API as a non-root user. nginx serves the built frontend and sends `/api` to the API, so both are on one origin and no CORS key is needed.
+
 ## Run the tests
 
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest -q
 ```
+
+## Logs
+
+The API writes one JSON line per request to stdout, with `request_id`, `method`, `path`, `status` and `duration_ms`. Every response carries the same id in the `X-Request-ID` header. An unhandled error returns HTTP 500 with that id, so a bug report can be matched to a log line. Health checks are not logged. Set `LOG_LEVEL` to change the level.
 
 ## Code quality
 
@@ -89,13 +102,17 @@ Every scheme file is checked against the Pydantic model in `engine/schema.py` at
 
 We state these on purpose.
 
-- 16 of 31 schemes have no machine-readable rules. They are shown, but not scored.
+- 14 of 31 schemes have no machine-readable rules. They are shown, but not scored.
 - Scheme names, benefits, steps and document lists stay in English, because they come from the dataset. Everything the engine and the interface write is translated. The results screen says this in the chosen language.
 - Voice input is not implemented. The button returns "not set up".
 - Reminders are a calendar file, not a push, email or SMS message.
 - The tracker has no login. It is a demo store, not a production one.
 - Only Andhra Pradesh is supported.
 
+## Contributing
+
+Read `CONTRIBUTING.md`. It covers setup, the checks, how to add a scheme, the three language files and the wording rules.
+
 ## License
 
-MIT.
+MIT. See `LICENSE`.

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
+import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,11 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import Response  # noqa: E402
+from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
+from api.logging_config import setup_logging  # noqa: E402
+from api.meta import build_meta  # noqa: E402
 from engine.match import analyze, apply_answers, load_schemes  # noqa: E402
 from engine.stt import transcribe  # noqa: E402
 from reminders.reminders import (  # noqa: E402
@@ -26,6 +31,9 @@ from reminders.reminders import (  # noqa: E402
     save_entry,
 )
 
+setup_logging()
+log = logging.getLogger("cwy.api")
+
 app = FastAPI(title="Claim What's Yours")
 
 app.add_middleware(
@@ -34,6 +42,49 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    """Give each request an id, log one JSON line, and turn errors into JSON 500."""
+    request_id = uuid.uuid4().hex[:12]
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        elapsed = round((time.perf_counter() - started) * 1000, 1)
+        log.exception(
+            "request_failed",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "duration_ms": elapsed,
+            },
+        )
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": "Internal server error. Please try again later.",
+                "request_id": request_id,
+            },
+        )
+
+    elapsed = round((time.perf_counter() - started) * 1000, 1)
+    response.headers["X-Request-ID"] = request_id
+    # Health checks are frequent and noisy; do not log them.
+    if request.url.path != "/api/health":
+        log.info(
+            "request",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": elapsed,
+            },
+        )
+    return response
 
 
 class AnalyzeRequest(BaseModel):
@@ -63,6 +114,12 @@ class OutdatedReport(BaseModel):
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/meta")
+def meta():
+    """Scheme counts, rule coverage, the oldest verification date and the languages."""
+    return build_meta()
 
 
 @app.get("/")
