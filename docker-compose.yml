@@ -8,8 +8,12 @@ services:
     environment:
       LOG_LEVEL: INFO
       CORS_ORIGIN: http://localhost:8080
+      # Scheme files live in /app/data (read-only). The tracker and the
+      # outdated-report log go to /app/state, which is writable.
+      STATE_DIR: /app/state
     volumes:
       - ./data:/app/data:ro
+      - api-state:/app/state
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
       interval: 30s
@@ -26,3 +30,8 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+
+# Writable runtime data. It survives a restart and a rebuild.
+# Inspect it with: docker compose exec api cat /app/state/tracker.json
+volumes:
+  api-state:

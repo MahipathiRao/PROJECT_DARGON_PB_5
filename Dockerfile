@@ -10,14 +10,20 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY config.py ./
 COPY api ./api
 COPY engine ./engine
 COPY reminders ./reminders
 COPY data ./data
 
+# /app/state is where the tracker and the report-outdated log are written.
+# The scheme files in /app/data stay read-only in Compose.
 RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /app/state \
     && chown -R appuser:appuser /app
 USER appuser
+
+ENV STATE_DIR=/app/state
 
 EXPOSE 8000
 

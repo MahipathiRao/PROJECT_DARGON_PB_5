@@ -20,6 +20,9 @@ Thumbs.db
 .vscode/
 .freebuff/
 
+# runtime state when STATE_DIR points somewhere else
+state/
+
 # test and coverage output
 .coverage
 .coverage.*

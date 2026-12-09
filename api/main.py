@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from api.logging_config import setup_logging  # noqa: E402
 from api.meta import build_meta  # noqa: E402
+from config import OUTDATED_REPORTS_PATH  # noqa: E402
 from engine.match import analyze, apply_answers, load_schemes  # noqa: E402
 from engine.stt import transcribe  # noqa: E402
 from reminders.reminders import (  # noqa: E402
@@ -129,15 +130,16 @@ def root():
 
 @app.post("/api/report-outdated")
 def report_outdated(report: OutdatedReport):
-    data_dir = ROOT / "data"
-    data_dir.mkdir(parents=True, exist_ok=True)
+    """Append one report to the state folder. Never touches the scheme files."""
+    OUTDATED_REPORTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     line = {
         "timestamp": datetime.now(UTC).isoformat(),
         "scheme_id": report.scheme_id,
         "note": report.note,
     }
-    with (data_dir / "outdated_reports.jsonl").open("a", encoding="utf-8") as fh:
+    with OUTDATED_REPORTS_PATH.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(line, ensure_ascii=False) + "\n")
+    log.info("outdated_report", extra={"scheme_id": report.scheme_id})
     return {"status": "received"}
 
 

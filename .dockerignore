@@ -17,3 +17,5 @@ htmlcov
 *.md
 !README.md
 data/outdated_reports.jsonl
+data/tracker.json
+state

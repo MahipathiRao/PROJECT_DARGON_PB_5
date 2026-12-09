@@ -73,6 +73,15 @@ docker compose up --build
 
 Open http://localhost:8080 for the app and http://localhost:8000/docs for the API. The image runs the API as a non-root user. nginx serves the built frontend and sends `/api` to the API, so both are on one origin and no CORS key is needed.
 
+Two folders are separate in Docker:
+
+| Folder | What is in it | In Compose |
+|---|---|---|
+| `/app/data` (`DATA_DIR`) | The 31 scheme files. Read only. | `./data` mounted `:ro` |
+| `/app/state` (`STATE_DIR`) | `tracker.json` and `outdated_reports.jsonl`. Written by the API. | named volume `api-state` |
+
+So saving an application and reporting an outdated rule work, and a scheme file cannot be changed by the app. The volume keeps the data when the container restarts or is rebuilt. Read it with `docker compose exec api cat /app/state/tracker.json`. Without Docker, both paths default to `data/`, as before.
+
 ## Run the tests
 
 ```bash

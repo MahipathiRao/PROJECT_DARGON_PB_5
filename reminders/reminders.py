@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from config import TRACKER_PATH  # noqa: E402
 from engine.match import load_schemes  # noqa: E402
 
-TRACKER_PATH = Path(__file__).resolve().parents[1] / "data" / "tracker.json"
 ALLOWED_STATUSES = ["Not Started", "Documents Ready", "Applied", "Follow-up Due", "Completed"]
 ALLOWED_KEYS = {"user_id", "scheme_id", "status", "application_id", "applied_on"}
 FOLLOW_UP_DAYS = 30

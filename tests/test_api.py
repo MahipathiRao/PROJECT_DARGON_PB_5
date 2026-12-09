@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import config  # noqa: E402
 from api import main as api_main  # noqa: E402
 from api.logging_config import JsonFormatter  # noqa: E402
 from api.meta import build_meta  # noqa: E402
@@ -104,6 +105,62 @@ def test_json_formatter_writes_one_line_with_fields():
     assert data["request_id"] == "abc123"
     assert data["level"] == "INFO"
     assert data["time"].endswith("+00:00")
+
+
+def test_outdated_report_writes_to_the_state_file(tmp_path, monkeypatch):
+    path = tmp_path / "nested" / "outdated_reports.jsonl"
+    monkeypatch.setattr(api_main, "OUTDATED_REPORTS_PATH", path)
+
+    response = TestClient(api_main.app).post(
+        "/api/report-outdated", json={"scheme_id": "pm_kisan", "note": "rules changed"}
+    )
+
+    assert response.status_code == 200
+    assert path.exists(), "the report must be written to STATE_DIR"
+    last = json.loads(path.read_text(encoding="utf-8").splitlines()[-1])
+    assert last["scheme_id"] == "pm_kisan"
+    assert last["note"] == "rules changed"
+
+
+def test_tracker_default_path_follows_state_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("STATE_DIR", str(tmp_path))
+    try:
+        import importlib
+
+        importlib.reload(config)
+        assert tmp_path == config.STATE_DIR
+        assert tmp_path / "tracker.json" == config.TRACKER_PATH
+        assert config.OUTDATED_REPORTS_PATH.parent == tmp_path
+    finally:
+        monkeypatch.delenv("STATE_DIR", raising=False)
+        import importlib
+
+        importlib.reload(config)
+
+
+def test_state_dir_defaults_to_the_data_dir(monkeypatch):
+    monkeypatch.delenv("STATE_DIR", raising=False)
+    import importlib
+
+    try:
+        importlib.reload(config)
+        assert config.STATE_DIR == config.DATA_DIR
+        assert config.SCHEMES_DIR == config.DATA_DIR / "schemes"
+        assert config.TRACKER_PATH.name == "tracker.json"
+    finally:
+        importlib.reload(config)
+
+
+def test_compose_keeps_data_read_only_and_state_writable():
+    import yaml
+
+    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+    api = compose["services"]["api"]
+
+    assert "./data:/app/data:ro" in api["volumes"]
+    assert "api-state:/app/state" in api["volumes"]
+    assert api["environment"]["STATE_DIR"] == "/app/state"
+    assert "api-state" in compose["volumes"]
 
 
 def test_voice_endpoint_is_not_implemented_without_a_provider(client):
