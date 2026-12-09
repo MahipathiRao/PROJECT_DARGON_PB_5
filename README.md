@@ -70,6 +70,20 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
+## Code quality
+
+GitHub Actions runs these checks on every push and pull request (`.github/workflows/ci.yml`): `ruff`, `black --check`, `mypy`, `pytest` with coverage, and the frontend build.
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+black .
+mypy engine api reminders
+pre-commit install   # optional: run the hooks on every commit
+```
+
+Every scheme file is checked against the Pydantic model in `engine/schema.py` at load time and in `tests/test_schema.py`. An edit to `data/schemes/*.yaml` takes effect on the next API call, with no restart.
+
 ## Limitations
 
 We state these on purpose.

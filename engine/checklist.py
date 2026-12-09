@@ -3,14 +3,8 @@
 
 def build_checklist(scheme):
     """Return documents (unchecked), numbered steps, where to apply and terms."""
-    documents = [
-        {"label": str(doc), "checked": False}
-        for doc in (scheme.get("documents") or [])
-    ]
-    steps = [
-        f"{number}. {step}"
-        for number, step in enumerate(scheme.get("steps") or [], start=1)
-    ]
+    documents = [{"label": str(doc), "checked": False} for doc in (scheme.get("documents") or [])]
+    steps = [f"{number}. {step}" for number, step in enumerate(scheme.get("steps") or [], start=1)]
     return {
         "documents": documents,
         "steps": steps,

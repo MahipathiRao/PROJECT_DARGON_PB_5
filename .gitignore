@@ -19,3 +19,8 @@ data/outdated_reports.jsonl
 Thumbs.db
 .vscode/
 .freebuff/
+
+# test and coverage output
+.coverage
+.coverage.*
+htmlcov/

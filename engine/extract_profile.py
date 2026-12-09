@@ -10,8 +10,7 @@ import re
 from engine.guardrails import mask_sensitive
 
 SENSITIVE_WARNING = (
-    "Sensitive numbers were removed from your text. "
-    "Do not enter Aadhaar, PAN or bank details."
+    "Sensitive numbers were removed from your text. " "Do not enter Aadhaar, PAN or bank details."
 )
 
 STATE_PATTERN = re.compile(r"andhra|\bap\b|ఆంధ్ర|आंध्र")
@@ -35,15 +34,11 @@ INCOME_WINDOW_CHARS = 40
 # Ordered: the highest level wins when several match.
 EDUCATION_RULES = [
     (
-        re.compile(
-            r"\bm\.?sc\b|\bm\.?tech\b|\bm\.?a\b|\bm\.?com\b|postgraduat|masters"
-        ),
+        re.compile(r"\bm\.?sc\b|\bm\.?tech\b|\bm\.?a\b|\bm\.?com\b|postgraduat|masters"),
         "postgraduate",
     ),
     (
-        re.compile(
-            r"\bb\.?sc\b|\bb\.?tech\b|\bb\.?com\b|\bb\.?a\b|degree|graduat"
-        ),
+        re.compile(r"\bb\.?sc\b|\bb\.?tech\b|\bb\.?com\b|\bb\.?a\b|degree|graduat"),
         "graduate",
     ),
     (
@@ -75,9 +70,7 @@ CATEGORY_RULES = [
     (re.compile(r"minority|muslim|christian"), "MINORITY"),
 ]
 
-FEMALE_PATTERN = re.compile(
-    r"woman|women|female|girl|mother|wife|widow|mahila|మహిళ|महिला"
-)
+FEMALE_PATTERN = re.compile(r"woman|women|female|girl|mother|wife|widow|mahila|మహిళ|महिला")
 MALE_PATTERN = re.compile(r"\bman\b|\bmale\b|\bboy\b")
 
 LAND_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*acres?\b")

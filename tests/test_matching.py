@@ -1,4 +1,5 @@
 """Offline tests for the matching engine, guardrails, reminders and API."""
+
 from __future__ import annotations
 
 import json
@@ -51,7 +52,7 @@ def test_sample_profiles_run(name, text):
     assert "disclaimer" in output, name
     for result in output["results"]:
         assert "context" in result, name
-        assert CONTEXT_KEYS <= set(result["context"]), name
+        assert set(result["context"]) >= CONTEXT_KEYS, name
 
 
 @pytest.mark.parametrize("name,text", _sample_texts())
@@ -95,9 +96,7 @@ def test_missing_field_is_unverified():
 
 
 def test_zero_rule_scheme_never_likely():
-    zero_rule_ids = {
-        s.get("scheme_id") for s in load_schemes() if not s.get("rules")
-    }
+    zero_rule_ids = {s.get("scheme_id") for s in load_schemes() if not s.get("rules")}
     output = analyze("I am 17 in Andhra Pradesh")
     for result in output["results"]:
         sid = result.get("scheme_id")

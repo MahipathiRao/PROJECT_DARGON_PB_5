@@ -1,12 +1,12 @@
 """FastAPI app: connects the UI to the engine."""
+
 from __future__ import annotations
 
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -50,8 +50,8 @@ class TrackerEntry(BaseModel):
     user_id: str
     scheme_id: str
     status: str
-    application_id: Optional[str] = None
-    applied_on: Optional[str] = None
+    application_id: str | None = None
+    applied_on: str | None = None
 
 
 class OutdatedReport(BaseModel):
@@ -74,7 +74,7 @@ def report_outdated(report: OutdatedReport):
     data_dir = ROOT / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     line = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "scheme_id": report.scheme_id,
         "note": report.note,
     }
@@ -88,7 +88,7 @@ def analyze_text(req: AnalyzeRequest):
     try:
         return analyze(req.text, language=req.language)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/answers")
@@ -97,7 +97,7 @@ def answers(req: AnswersRequest):
         merged = apply_answers(req.profile, req.answers)
         return analyze("", profile_overrides=merged)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/schemes/{scheme_id}")
@@ -117,7 +117,7 @@ async def voice_evaluate(
     try:
         transcript = transcribe(audio_bytes, language)
     except RuntimeError as exc:
-        raise HTTPException(status_code=501, detail=str(exc))
+        raise HTTPException(status_code=501, detail=str(exc)) from exc
     return analyze(transcript, language)
 
 
@@ -126,7 +126,7 @@ def tracker_save(entry: TrackerEntry):
     try:
         return save_entry(entry.model_dump())
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/tracker/{user_id}")
@@ -137,7 +137,7 @@ def tracker_get(user_id: str):
             "reminders": compute_reminders(user_id),
         }
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/reminders/ics")
@@ -145,7 +145,7 @@ def reminders_ics(user_id: str):
     try:
         content = make_ics(user_id)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(
         content=content,
         media_type="text/calendar",

@@ -1,12 +1,12 @@
 """Deadline reminders, tracker state and .ics export."""
+
 from __future__ import annotations
 
 import json
 import re
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -48,7 +48,7 @@ def _validate_user_id(user_id) -> str:
     return user_id
 
 
-def _coerce_date(value) -> Optional[date]:
+def _coerce_date(value) -> date | None:
     """Best-effort conversion of a scheme or stored date value to a date."""
     if value is None:
         return None
@@ -66,7 +66,7 @@ def _coerce_date(value) -> Optional[date]:
 
 def _resolve_today(today) -> date:
     if today is None:
-        return datetime.now(timezone.utc).date()
+        return datetime.now(UTC).date()
     resolved = _coerce_date(today)
     if resolved is None:
         raise ValueError("today must be a date or YYYY-MM-DD string")
@@ -93,9 +93,10 @@ def save_entry(entry: dict) -> dict:
         raise ValueError(f"status must be one of {ALLOWED_STATUSES}")
 
     application_id = entry.get("application_id")
-    if application_id is not None:
-        if not isinstance(application_id, str) or len(application_id) > 64:
-            raise ValueError("application_id must be a string of at most 64 characters")
+    if application_id is not None and (
+        not isinstance(application_id, str) or len(application_id) > 64
+    ):
+        raise ValueError("application_id must be a string of at most 64 characters")
 
     applied_on = entry.get("applied_on")
     if applied_on is not None:
@@ -112,7 +113,7 @@ def save_entry(entry: dict) -> dict:
         "status": status,
         "application_id": application_id,
         "applied_on": applied_on,
-        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
 
     entries = load_tracker()
@@ -151,23 +152,27 @@ def compute_reminders(user_id: str, today=None) -> list:
 
         deadline = _coerce_date(scheme.get("deadline_date"))
         if deadline and status != "Completed" and deadline >= today_d:
-            reminders.append({
-                "scheme_id": sid,
-                "name": name,
-                "message": f"Deadline {deadline.isoformat()} for {name}",
-                "due_date": deadline.isoformat(),
-            })
+            reminders.append(
+                {
+                    "scheme_id": sid,
+                    "name": name,
+                    "message": f"Deadline {deadline.isoformat()} for {name}",
+                    "due_date": deadline.isoformat(),
+                }
+            )
 
         applied_on = _coerce_date(applied_by_scheme.get(sid))
         if status == "Applied" and applied_on:
             due = applied_on + timedelta(days=FOLLOW_UP_DAYS)
             if due <= today_d:
-                reminders.append({
-                    "scheme_id": sid,
-                    "name": name,
-                    "message": f"Follow up on {name} (applied on {applied_on.isoformat()})",
-                    "due_date": due.isoformat(),
-                })
+                reminders.append(
+                    {
+                        "scheme_id": sid,
+                        "name": name,
+                        "message": f"Follow up on {name} (applied on {applied_on.isoformat()})",
+                        "due_date": due.isoformat(),
+                    }
+                )
 
     reminders.sort(key=lambda r: (r["due_date"], r["scheme_id"]))
     return reminders
@@ -187,21 +192,23 @@ def make_ics(user_id: str, today=None) -> str:
     """Return an RFC 5545 calendar with one all-day event per reminder."""
     _validate_user_id(user_id)
     today_d = _resolve_today(today)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{PRODID}", "CALSCALE:GREGORIAN"]
     for reminder in compute_reminders(user_id, today=today_d):
         due = datetime.strptime(reminder["due_date"], "%Y-%m-%d").date()
         start = due.strftime("%Y%m%d")
         end = (due + timedelta(days=1)).strftime("%Y%m%d")
-        lines.extend([
-            "BEGIN:VEVENT",
-            f"UID:{user_id}-{reminder['scheme_id']}-{reminder['due_date']}@claim-whats-yours",
-            f"DTSTAMP:{stamp}",
-            f"DTSTART;VALUE=DATE:{start}",
-            f"DTEND;VALUE=DATE:{end}",
-            f"SUMMARY:{_escape_text(reminder['message'])}",
-            "END:VEVENT",
-        ])
+        lines.extend(
+            [
+                "BEGIN:VEVENT",
+                f"UID:{user_id}-{reminder['scheme_id']}-{reminder['due_date']}@claim-whats-yours",
+                f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{start}",
+                f"DTEND;VALUE=DATE:{end}",
+                f"SUMMARY:{_escape_text(reminder['message'])}",
+                "END:VEVENT",
+            ]
+        )
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"

@@ -1,18 +1,19 @@
 """Rules x profile to PASS/UNVERIFIED/FAIL with reasons, plus analyze().
 
 Scheme data is read from data/schemes/*.yaml (project root). Schemes are
-loaded once and cached; treat the returned data as read-only.
+cached until a file changes; treat the returned data as read-only.
 """
 
 import re
-from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 from engine.checklist import build_checklist
 from engine.extract_profile import extract_profile
 from engine.guardrails import check_wording, mask_sensitive
+from engine.schema import PROFILE_FIELDS, validate_scheme
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCHEMES_DIR = PROJECT_ROOT / "data" / "schemes"
@@ -21,27 +22,16 @@ DISCLAIMER = (
     "This shows likely eligibility based on public information. "
     "It is not a guarantee. Confirm on the official portal."
 )
-NO_MATCH_NOTE = (
-    "No scheme matched your situation strongly. Showing all schemes; check each one."
-)
+NO_MATCH_NOTE = "No scheme matched your situation strongly. Showing all schemes; check each one."
 NO_RULES_TEXT = "Eligibility is written as free text. Read the terms and conditions."
 NO_RULES_EXPLANATION = "No rule can be checked automatically for this scheme."
 
-VERDICT_ORDER = {"likely_eligible": 0, "possibly_eligible": 1, "needs_verification": 2, "not_eligible": 3}
-
-PROFILE_FIELDS = (
-    "state",
-    "age",
-    "annual_family_income",
-    "category",
-    "education_level",
-    "occupation",
-    "land_acres",
-    "gender",
-    "has_bank_account",
-    "has_ration_card",
-    "has_disability",
-)
+VERDICT_ORDER = {
+    "likely_eligible": 0,
+    "possibly_eligible": 1,
+    "needs_verification": 2,
+    "not_eligible": 3,
+}
 
 CHOICE_FIELDS = {
     "state": ["Andhra Pradesh"],
@@ -71,7 +61,11 @@ QUESTION_TEXT = {
         "choice",
         CHOICE_FIELDS["category"],
     ),
-    "education_level": ("What is your education level?", "choice", CHOICE_FIELDS["education_level"]),
+    "education_level": (
+        "What is your education level?",
+        "choice",
+        CHOICE_FIELDS["education_level"],
+    ),
     "occupation": ("What is your main occupation?", "choice", CHOICE_FIELDS["occupation"]),
     "land_acres": ("Do you own agricultural land? How many acres?", "number", None),
     "has_bank_account": ("Do you have a bank account?", "bool", None),
@@ -85,8 +79,18 @@ QUESTION_TEXT = {
 # of its words and the scheme fits the group (see relevance()).
 KEYWORD_GROUPS = {
     "education": {
-        "words": ["student", "school", "college", "scholarship", "fees", "study",
-                  "class", "degree", "bsc", "education"],
+        "words": [
+            "student",
+            "school",
+            "college",
+            "scholarship",
+            "fees",
+            "study",
+            "class",
+            "degree",
+            "bsc",
+            "education",
+        ],
         "categories": ["education"],
     },
     "agriculture": {
@@ -114,22 +118,56 @@ KEYWORD_GROUPS = {
         "categories": ["women"],
     },
     "livelihood": {
-        "words": ["business", "loan", "enterprise", "self employed", "self-employed",
-                  "shop", "income", "daily wage", "job"],
+        "words": [
+            "business",
+            "loan",
+            "enterprise",
+            "self employed",
+            "self-employed",
+            "shop",
+            "income",
+            "daily wage",
+            "job",
+        ],
         "categories": ["livelihood"],
     },
 }
 
 
-@lru_cache(maxsize=1)
+# Cache of the parsed scheme files. The key is the list of file names with
+# their change time and size, so an edit to any file reloads it on the next
+# call without a restart (G3: rules must stay editable).
+_SCHEME_CACHE: dict[str, Any] = {"stamp": None, "schemes": []}
+
+
+def _scheme_files() -> list[Path]:
+    return sorted(SCHEMES_DIR.glob("*.yaml"))
+
+
+def _scheme_stamp() -> tuple:
+    stamp = []
+    for path in _scheme_files():
+        stat = path.stat()
+        stamp.append((path.name, stat.st_mtime_ns, stat.st_size))
+    return tuple(stamp)
+
+
 def load_schemes():
-    """Load every data/schemes/*.yaml file. Cached; do not mutate the result."""
+    """Load and validate every data/schemes/*.yaml file.
+
+    The result is cached until a file changes. Do not mutate it.
+    """
+    stamp = _scheme_stamp()
+    if _SCHEME_CACHE["stamp"] == stamp:
+        return _SCHEME_CACHE["schemes"]
     schemes = []
-    for path in sorted(SCHEMES_DIR.glob("*.yaml")):
+    for path in _scheme_files():
         with path.open(encoding="utf-8") as handle:
             data = yaml.safe_load(handle)
         if isinstance(data, dict):
-            schemes.append(data)
+            schemes.append(validate_scheme(data, path.name))
+    _SCHEME_CACHE["stamp"] = stamp
+    _SCHEME_CACHE["schemes"] = schemes
     return schemes
 
 
@@ -217,8 +255,7 @@ def evaluate_rule(rule, profile):
         return {**base, "result": "PASS", "explanation": "This scheme applies across India."}
 
     if profile.get(field) is None:
-        return {**base, "result": "UNVERIFIED",
-                "explanation": f"We do not know your {field} yet."}
+        return {**base, "result": "UNVERIFIED", "explanation": f"We do not know your {field} yet."}
 
     actual = profile[field]
     try:
@@ -237,11 +274,17 @@ def evaluate_rule(rule, profile):
         elif op == "bool":
             ok = actual == value
         else:
-            return {**base, "result": "UNVERIFIED",
-                    "explanation": f"This rule uses a check ({op}) that is not supported yet."}
+            return {
+                **base,
+                "result": "UNVERIFIED",
+                "explanation": f"This rule uses a check ({op}) that is not supported yet.",
+            }
     except TypeError:
-        return {**base, "result": "UNVERIFIED",
-                "explanation": f"We cannot compare your {field} with this rule yet."}
+        return {
+            **base,
+            "result": "UNVERIFIED",
+            "explanation": f"We cannot compare your {field} with this rule yet.",
+        }
 
     if ok:
         return {**base, "result": "PASS", "explanation": f"Your {field} is {actual}."}
@@ -257,12 +300,14 @@ def scheme_verdict(scheme, profile):
     """
     rules = scheme.get("rules") or []
     if not rules:
-        return "needs_verification", [{
-            "rule_id": "no_machine_rules",
-            "text": NO_RULES_TEXT,
-            "result": "UNVERIFIED",
-            "explanation": NO_RULES_EXPLANATION,
-        }]
+        return "needs_verification", [
+            {
+                "rule_id": "no_machine_rules",
+                "text": NO_RULES_TEXT,
+                "result": "UNVERIFIED",
+                "explanation": NO_RULES_EXPLANATION,
+            }
+        ]
 
     reasons = [evaluate_rule(rule, profile) for rule in rules]
     results = {reason["result"] for reason in reasons}
@@ -272,12 +317,14 @@ def scheme_verdict(scheme, profile):
         return "possibly_eligible", reasons
     unresolved = list(scheme.get("unresolved_conditions") or [])
     if unresolved:
-        reasons.append({
-            "rule_id": "unresolved_conditions",
-            "text": "Some conditions could not be checked automatically.",
-            "result": "UNVERIFIED",
-            "explanation": "Please confirm: " + "; ".join(str(item) for item in unresolved),
-        })
+        reasons.append(
+            {
+                "rule_id": "unresolved_conditions",
+                "text": "Some conditions could not be checked automatically.",
+                "result": "UNVERIFIED",
+                "explanation": "Please confirm: " + "; ".join(str(item) for item in unresolved),
+            }
+        )
         return "possibly_eligible", reasons
     return "likely_eligible", reasons
 
@@ -442,18 +489,20 @@ def analyze(text, language="en", profile_overrides=None):
     warnings.extend(override_warnings)
 
     candidates = []  # relevance > 0, not not_eligible
-    fallback = []    # relevance == 0, not not_eligible
+    fallback = []  # relevance == 0, not not_eligible
     not_matching = []
     for scheme in load_schemes():
         rel = relevance(scheme, text_lower, profile)
         verdict, reasons = scheme_verdict(scheme, profile)
         result = _scheme_result(scheme, rel, verdict, reasons)
         if rel > 0 and verdict == "not_eligible":
-            not_matching.append({
-                "scheme_id": scheme.get("scheme_id"),
-                "name": scheme.get("name"),
-                "reasons": [r for r in reasons if r["result"] == "FAIL"],
-            })
+            not_matching.append(
+                {
+                    "scheme_id": scheme.get("scheme_id"),
+                    "name": scheme.get("name"),
+                    "reasons": [r for r in reasons if r["result"] == "FAIL"],
+                }
+            )
         elif rel > 0:
             candidates.append((scheme, result))
         elif verdict != "not_eligible":

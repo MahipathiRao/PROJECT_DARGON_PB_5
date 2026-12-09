@@ -5,6 +5,7 @@ Stdlib only. Run from the project root:  python scripts/extract_schemes.py
 Writes data/schemes/<scheme_id>.yaml and data/verification_log.csv, then validates.
 Exit code 1 if any validation check fails.
 """
+
 import csv
 import datetime as dt
 import json
@@ -38,17 +39,43 @@ EXPECTED_HEADERS = [
     "when_this_scheme_may_help",
 ]
 KEYS = [
-    "scheme_id", "name", "level", "state", "category", "benefit",
-    "official_source", "last_verified", "verified_by", "criteria_text",
-    "rules", "documents", "steps", "deadline", "deadline_date", "notes",
-    "where_to_apply", "terms_and_conditions", "does_not_provide", "when_it_may_help",
-    "rule_conversion_status", "eligibility_source", "unresolved_conditions",
+    "scheme_id",
+    "name",
+    "level",
+    "state",
+    "category",
+    "benefit",
+    "official_source",
+    "last_verified",
+    "verified_by",
+    "criteria_text",
+    "rules",
+    "documents",
+    "steps",
+    "deadline",
+    "deadline_date",
+    "notes",
+    "where_to_apply",
+    "terms_and_conditions",
+    "does_not_provide",
+    "when_it_may_help",
+    "rule_conversion_status",
+    "eligibility_source",
+    "unresolved_conditions",
     "manual_verification_required",
 ]
 ALLOWED_FIELDS = {
-    "state", "age", "annual_family_income", "category", "education_level",
-    "occupation", "land_acres", "gender", "has_bank_account",
-    "has_ration_card", "has_disability",
+    "state",
+    "age",
+    "annual_family_income",
+    "category",
+    "education_level",
+    "occupation",
+    "land_acres",
+    "gender",
+    "has_bank_account",
+    "has_ration_card",
+    "has_disability",
 }
 ALLOWED_OPS = {"<=", ">=", "==", "in", "bool"}
 
@@ -62,20 +89,28 @@ CATEGORY_RULES = [
     ("women", r"women|girl|widow|mahila"),
 ]
 
-MONTHS = {m: i for i, m in enumerate(
-    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+MONTHS = {
+    m: i
+    for i, m in enumerate(
+        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1
+    )
+}
 
 INCOME_CMP = r"(below|less than|under|upto|up to|not exceed|maximum|max|at most|<=)"
 INCOME_LAKH = re.compile(
-    r"(income|earning)[^.;]*?" + INCOME_CMP + r"[^\d]*(\d[\d,\.]*)\s*(lakhs?|lacs?|l)\b")
+    r"(income|earning)[^.;]*?" + INCOME_CMP + r"[^\d]*(\d[\d,\.]*)\s*(lakhs?|lacs?|l)\b"
+)
 INCOME_RUPEE = re.compile(
-    r"(income|earning)[^.;]*?" + INCOME_CMP
-    + r"\s*(?:rs\.?|₹|inr)?\s*(\d[\d,]*)(?!\s*(?:lakhs?|lacs?|l)\b)")
+    r"(income|earning)[^.;]*?"
+    + INCOME_CMP
+    + r"\s*(?:rs\.?|₹|inr)?\s*(\d[\d,]*)(?!\s*(?:lakhs?|lacs?|l)\b)"
+)
 AGE_RANGE = re.compile(r"\bage\b[^.;]*?(\d{1,2})\s*(?:to|-|–)\s*(\d{1,2})")
 AGE_MIN = re.compile(r"(?:above|over|minimum|at least)\s*(\d{1,2})")
 AGE_MAX = re.compile(r"(?:below|under|upto|up to|maximum)\s*(\d{1,2})")
 STATE_RE = re.compile(
-    r"resident of andhra pradesh|resident of ap\b|andhra pradesh resident|domicile of andhra")
+    r"resident of andhra pradesh|resident of ap\b|andhra pradesh resident|domicile of andhra"
+)
 CAT_PATTERNS = [
     ("SC", r"\bsc\b|scheduled caste"),
     ("ST", r"\bst\b|scheduled tribe"),
@@ -90,6 +125,7 @@ DEADLINE_RE = re.compile(r"last date|deadline|\bbefore\b")
 
 
 # ---------- XLSX reading (stdlib zip + XML) ----------
+
 
 def local(tag):
     return tag.rsplit("}", 1)[-1]
@@ -203,6 +239,7 @@ def read_first_sheet(path):
 
 # ---------- Field helpers ----------
 
+
 def get(cells, hmap, name):
     idx = hmap.get(name)
     if idx is None:
@@ -279,6 +316,7 @@ def to_num(text):
 
 # ---------- Rule extraction ----------
 
+
 def build_rules(criteria):
     """Return (rules, unmapped_sentences). Only rules clearly stated in the text are added."""
     sentences = split_sentences(criteria)
@@ -288,8 +326,9 @@ def build_rules(criteria):
         base = f"{field}_{kind}"
         counts[base] = counts.get(base, 0) + 1
         rid = base if counts[base] == 1 else f"{base}_{counts[base]}"
-        rules.append({"id": rid, "field": field, "op": op,
-                      "value": value, "text": frag(sentences[i])})
+        rules.append(
+            {"id": rid, "field": field, "op": op, "value": value, "text": frag(sentences[i])}
+        )
         mapped.add(i)
 
     for i, sent in enumerate(sentences):
@@ -353,7 +392,8 @@ def build_rules(criteria):
 
         # bank account required
         if "bank account" in s and re.search(
-                r"require|must|should|need|mandatory|having|holding", s):
+            r"require|must|should|need|mandatory|having|holding", s
+        ):
             add("has_bank_account", "required", "bool", True, i)
 
     unmapped = [sentences[i] for i in range(len(sentences)) if i not in mapped]
@@ -361,6 +401,7 @@ def build_rules(criteria):
 
 
 # ---------- YAML emission (hand-written, every string via json.dumps) ----------
+
 
 def y(v):
     if v is None:
@@ -402,10 +443,12 @@ def emit_scheme(s):
 
 # ---------- Curated overrides ----------
 
+
 def load_overrides():
     if not OVERRIDES_PATH.exists():
         return {}
     import yaml  # PyYAML; only needed when the overrides file exists
+
     with OVERRIDES_PATH.open(encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
     return data.get("schemes") or {}
@@ -423,8 +466,15 @@ def apply_overrides(schemes, overrides):
         for r in ov.get("rules") or []:
             if r["id"] in rule_ids:
                 continue
-            s["rules"].append({"id": r["id"], "field": r["field"], "op": r["op"],
-                               "value": r["value"], "text": r["text"]})
+            s["rules"].append(
+                {
+                    "id": r["id"],
+                    "field": r["field"],
+                    "op": r["op"],
+                    "value": r["value"],
+                    "text": r["text"],
+                }
+            )
             rule_ids.add(r["id"])
             contributed = True
 
@@ -437,12 +487,15 @@ def apply_overrides(schemes, overrides):
         else:
             s["rule_conversion_status"] = "converted"
         s["eligibility_source"] = "dataset eligibility_criteria" + (
-            OVERRIDE_SOURCE if contributed else "")
+            OVERRIDE_SOURCE if contributed else ""
+        )
         s["manual_verification_required"] = bool(
-            unresolved or not s["rules"] or ov.get("manual_verification_required"))
+            unresolved or not s["rules"] or ov.get("manual_verification_required")
+        )
 
 
 # ---------- Main ----------
+
 
 def build_schemes(headers, data_rows):
     hmap = {}
@@ -452,8 +505,11 @@ def build_schemes(headers, data_rows):
     missing = [h for h in EXPECTED_HEADERS if h not in hmap]
     if missing:
         print(f"WARNING: expected headers not found: {missing}")
-    status_key = STATUS_HEADER if STATUS_HEADER in hmap else next(
-        (h for h in headers if h.lower().startswith("status")), None)
+    status_key = (
+        STATUS_HEADER
+        if STATUS_HEADER in hmap
+        else next((h for h in headers if h.lower().startswith("status")), None)
+    )
 
     schemes, used = [], set()
     for rownum, cells in data_rows:
@@ -475,8 +531,14 @@ def build_schemes(headers, data_rows):
         criteria = get(cells, hmap, "eligibility_criteria")
         rules, unmapped = build_rules(criteria)
 
-        dl_src = next((x for x in split_sentences(criteria) + split_sentences(benefit)
-                       if DEADLINE_RE.search(x.lower())), None)
+        dl_src = next(
+            (
+                x
+                for x in split_sentences(criteria) + split_sentences(benefit)
+                if DEADLINE_RE.search(x.lower())
+            ),
+            None,
+        )
         deadline = frag(dl_src) if dl_src else None
         deadline_date = to_iso(dl_src) if dl_src else None
 
@@ -495,29 +557,34 @@ def build_schemes(headers, data_rows):
         if level_note:
             note_parts.append(level_note)
 
-        schemes.append({
-            "scheme_id": sid,
-            "name": name,
-            "level": level,
-            "state": state,
-            "category": map_category(get(cells, hmap, "category")),
-            "benefit": benefit,
-            "official_source": official,
-            "last_verified": to_iso(status_text, allow_serial=True),
-            "verified_by": VERIFIED_BY,
-            "criteria_text": criteria,
-            "rules": rules,
-            "documents": documents,
-            "steps": ["Gather the documents listed above", step2,
-                      "Note the application ID and keep the receipt"],
-            "deadline": deadline,
-            "deadline_date": deadline_date,
-            "notes": " | ".join(note_parts),
-            "where_to_apply": where_to_apply,
-            "terms_and_conditions": row.get("terms_and_conditions", "") or None,
-            "does_not_provide": row.get("what_it_does_not_provide", "") or None,
-            "when_it_may_help": row.get("when_this_scheme_may_help", "") or None,
-        })
+        schemes.append(
+            {
+                "scheme_id": sid,
+                "name": name,
+                "level": level,
+                "state": state,
+                "category": map_category(get(cells, hmap, "category")),
+                "benefit": benefit,
+                "official_source": official,
+                "last_verified": to_iso(status_text, allow_serial=True),
+                "verified_by": VERIFIED_BY,
+                "criteria_text": criteria,
+                "rules": rules,
+                "documents": documents,
+                "steps": [
+                    "Gather the documents listed above",
+                    step2,
+                    "Note the application ID and keep the receipt",
+                ],
+                "deadline": deadline,
+                "deadline_date": deadline_date,
+                "notes": " | ".join(note_parts),
+                "where_to_apply": where_to_apply,
+                "terms_and_conditions": row.get("terms_and_conditions", "") or None,
+                "does_not_provide": row.get("what_it_does_not_provide", "") or None,
+                "when_it_may_help": row.get("when_this_scheme_may_help", "") or None,
+            }
+        )
     return schemes
 
 
@@ -553,15 +620,21 @@ def main():
 
     SCHEMES_DIR.mkdir(parents=True, exist_ok=True)
     for s in schemes:
-        (SCHEMES_DIR / f"{s['scheme_id']}.yaml").write_text(
-            emit_scheme(s), encoding="utf-8")
+        (SCHEMES_DIR / f"{s['scheme_id']}.yaml").write_text(emit_scheme(s), encoding="utf-8")
 
     with LOG_PATH.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["scheme_id", "verified_by", "verified_date", "source_url", "notes"])
         for s in schemes:
-            w.writerow([s["scheme_id"], VERIFIED_BY, s["last_verified"] or "",
-                        s["official_source"] or "", ""])
+            w.writerow(
+                [
+                    s["scheme_id"],
+                    VERIFIED_BY,
+                    s["last_verified"] or "",
+                    s["official_source"] or "",
+                    "",
+                ]
+            )
 
     # re-read emitted YAML files to confirm every required top-level key is present
     for s in schemes:
@@ -584,8 +657,10 @@ def main():
     partial = sum(1 for s in schemes if s["rule_conversion_status"] == "partial")
     not_struct = sum(1 for s in schemes if s["rule_conversion_status"] == "not_structurable")
     manual = sum(1 for s in schemes if s["manual_verification_required"])
-    print(f"Rule conversion: converted={converted} partial={partial} "
-          f"not_structurable={not_struct}")
+    print(
+        f"Rule conversion: converted={converted} partial={partial} "
+        f"not_structurable={not_struct}"
+    )
     print(f"manual_verification_required true: {manual}")
 
     # verification_log.csv must have exactly one data row per scheme

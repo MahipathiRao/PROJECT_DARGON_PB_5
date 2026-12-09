@@ -35,17 +35,15 @@ FORBIDDEN_WORDS = [
 def find_sensitive(text):
     """Return a list of {type, start, end} for each sensitive span, in order."""
     text = text or ""
-    found = []
-    taken = []
+    spans: list[tuple[int, int, str]] = []
     for type_name, pattern in SENSITIVE_PATTERNS:
         for match in pattern.finditer(text):
             start, end = match.span()
-            if any(start < t_end and t_start < end for t_start, t_end in taken):
+            if any(start < t_end and t_start < end for t_start, t_end, _ in spans):
                 continue
-            taken.append((start, end))
-            found.append({"type": type_name, "start": start, "end": end})
-    found.sort(key=lambda item: item["start"])
-    return found
+            spans.append((start, end, type_name))
+    spans.sort(key=lambda span: span[0])
+    return [{"type": name, "start": start, "end": end} for start, end, name in spans]
 
 
 def mask_sensitive(text):
@@ -58,7 +56,7 @@ def mask_sensitive(text):
     position = 0
     types = []
     for item in found:
-        parts.append(text[position:item["start"]])
+        parts.append(text[position : item["start"]])
         parts.append(MASK_TOKEN)
         position = item["end"]
         if item["type"] not in types:
