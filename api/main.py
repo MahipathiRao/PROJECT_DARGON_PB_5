@@ -44,6 +44,7 @@ class AnalyzeRequest(BaseModel):
 class AnswersRequest(BaseModel):
     profile: dict
     answers: dict
+    language: str = "en"
 
 
 class TrackerEntry(BaseModel):
@@ -95,7 +96,7 @@ def analyze_text(req: AnalyzeRequest):
 def answers(req: AnswersRequest):
     try:
         merged = apply_answers(req.profile, req.answers)
-        return analyze("", profile_overrides=merged)
+        return analyze("", language=req.language, profile_overrides=merged)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

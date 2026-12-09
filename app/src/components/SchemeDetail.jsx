@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { getTracker, icsUrl, saveTracker } from '../api.js';
 
+// Status values are stored by the API in English; only the label changes with the language.
 const STATUSES = ['Not Started', 'Documents Ready', 'Applied', 'Follow-up Due', 'Completed'];
 
-export default function SchemeDetail({ scheme, userId, onBack }) {
+export default function SchemeDetail({ scheme, userId, onBack, t }) {
   const checklist = scheme.checklist || {};
   const documents = checklist.documents || [];
   const steps = checklist.steps || scheme.steps || [];
@@ -43,7 +44,7 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
         application_id: applicationId,
         applied_on: appliedOn,
       });
-      setSaveMsg('Saved.');
+      setSaveMsg(t('detail.saved'));
     } catch (err) {
       setError(err.message);
     }
@@ -58,15 +59,17 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
         className="min-h-[3rem] rounded border-2 border-slate-800 bg-white px-4 py-2 font-semibold"
         onClick={onBack}
       >
-        Back
+        {t('detail.back')}
       </button>
 
       <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
         <h2 className="mb-2 text-2xl font-bold">{scheme.name}</h2>
         <p className="mb-4">{scheme.benefit}</p>
 
-        <h3 className="mb-2 text-lg font-semibold">Documents</h3>
-        {documents.length === 0 && <p className="text-base text-slate-700">No document list recorded.</p>}
+        <h3 className="mb-2 text-lg font-semibold">{t('detail.documents')}</h3>
+        {documents.length === 0 && (
+          <p className="text-base text-slate-700">{t('detail.no_documents')}</p>
+        )}
         <ul className="mb-4 space-y-2">
           {documents.map((doc, i) => (
             <li key={i}>
@@ -83,7 +86,7 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
           ))}
         </ul>
 
-        <h3 className="mb-2 text-lg font-semibold">Steps</h3>
+        <h3 className="mb-2 text-lg font-semibold">{t('detail.steps')}</h3>
         <ol className="mb-4 list-decimal space-y-1 pl-6">
           {steps.map((step, i) => (
             <li key={i}>{step}</li>
@@ -91,21 +94,27 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
         </ol>
 
         {checklist.where_to_apply != null && (
-          <p className="mb-2"><strong>Where to apply:</strong> {checklist.where_to_apply}</p>
+          <p className="mb-2">
+            <strong>{t('detail.where')}:</strong> {checklist.where_to_apply}
+          </p>
         )}
         {checklist.terms_and_conditions != null && (
-          <p className="mb-2"><strong>Terms and conditions:</strong> {checklist.terms_and_conditions}</p>
+          <p className="mb-2">
+            <strong>{t('detail.terms')}:</strong> {checklist.terms_and_conditions}
+          </p>
         )}
         <p className="mb-4">
-          <strong>Deadline:</strong> {deadline ? deadline : 'No deadline recorded'}
+          <strong>{t('detail.deadline')}:</strong> {deadline ? deadline : t('detail.no_deadline')}
         </p>
       </div>
 
       <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h3 className="mb-3 text-lg font-semibold">Track your application</h3>
+        <h3 className="mb-3 text-lg font-semibold">{t('detail.track')}</h3>
         <form className="space-y-3" onSubmit={handleSave}>
           <div>
-            <label htmlFor="status" className="block font-semibold">Status</label>
+            <label htmlFor="status" className="block font-semibold">
+              {t('detail.status')}
+            </label>
             <select
               id="status"
               className="w-full rounded border-2 border-slate-700 p-2"
@@ -113,12 +122,16 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
               onChange={(e) => setStatus(e.target.value)}
             >
               {STATUSES.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="app-id" className="block font-semibold">Application ID</label>
+            <label htmlFor="app-id" className="block font-semibold">
+              {t('detail.application_id')}
+            </label>
             <input
               id="app-id"
               type="text"
@@ -128,7 +141,9 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
             />
           </div>
           <div>
-            <label htmlFor="applied-on" className="block font-semibold">Applied on</label>
+            <label htmlFor="applied-on" className="block font-semibold">
+              {t('detail.applied_on')}
+            </label>
             <input
               id="applied-on"
               type="date"
@@ -137,21 +152,26 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
               onChange={(e) => setAppliedOn(e.target.value)}
             />
           </div>
-          <button type="submit" className="min-h-[3rem] w-full rounded bg-blue-800 px-5 py-2 font-bold text-white">
-            Save
+          <button
+            type="submit"
+            className="min-h-[3rem] w-full rounded bg-blue-800 px-5 py-2 font-bold text-white"
+          >
+            {t('detail.save')}
           </button>
           {saveMsg && <p className="font-semibold text-green-800">{saveMsg}</p>}
         </form>
         <p className="mt-4">
           <a className="font-semibold text-blue-800 underline" href={icsUrl(userId)}>
-            Download calendar reminder (.ics)
+            {t('detail.ics')}
           </a>
         </p>
       </div>
 
       <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h3 className="mb-2 text-lg font-semibold">Reminders</h3>
-        {reminders.length === 0 && <p className="text-base text-slate-700">No reminders yet.</p>}
+        <h3 className="mb-2 text-lg font-semibold">{t('detail.reminders')}</h3>
+        {reminders.length === 0 && (
+          <p className="text-base text-slate-700">{t('detail.no_reminders')}</p>
+        )}
         <ul className="list-disc space-y-1 pl-6">
           {reminders.map((r, i) => (
             <li key={i}>
@@ -161,7 +181,11 @@ export default function SchemeDetail({ scheme, userId, onBack }) {
         </ul>
       </div>
 
-      {error && <p className="font-semibold text-red-700" role="alert">{error}</p>}
+      {error && (
+        <p className="font-semibold text-red-700" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

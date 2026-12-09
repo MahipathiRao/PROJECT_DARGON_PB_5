@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
 
 from engine.extract_profile import extract_profile  # noqa: E402
 from engine.guardrails import FORBIDDEN_WORDS, check_wording, mask_sensitive  # noqa: E402
-from engine.match import analyze, load_schemes  # noqa: E402
+from engine.match import analyze, load_schemes, scheme_verdict  # noqa: E402
 from reminders import reminders as reminders_mod  # noqa: E402
 from reminders.reminders import make_ics, save_entry  # noqa: E402
 
@@ -102,6 +102,30 @@ def test_zero_rule_scheme_never_likely():
         sid = result.get("scheme_id")
         if sid in zero_rule_ids:
             assert result.get("verdict") != "likely_eligible", sid
+
+
+def test_loaded_rules_are_not_groups():
+    """A plain rule must not carry all_of/any_of keys, or it never passes."""
+    for scheme in load_schemes():
+        for rule in scheme.get("rules") or []:
+            assert "all_of" not in rule, (scheme["scheme_id"], rule)
+            assert "any_of" not in rule, (scheme["scheme_id"], rule)
+
+
+def test_a_rule_can_pass_and_fail():
+    scheme = next(s for s in load_schemes() if s["scheme_id"] == "pm_kisan")
+
+    verdict, reasons = scheme_verdict(scheme, {"occupation": "farmer"})
+    assert verdict == "likely_eligible", reasons
+    assert [r["result"] for r in reasons] == ["PASS"]
+
+    verdict, reasons = scheme_verdict(scheme, {"occupation": "student"})
+    assert verdict == "not_eligible", reasons
+    assert [r["result"] for r in reasons] == ["FAIL"]
+
+    verdict, reasons = scheme_verdict(scheme, {})
+    assert verdict == "possibly_eligible", reasons
+    assert [r["result"] for r in reasons] == ["UNVERIFIED"]
 
 
 def test_tracker_rejects_bad_status(tmp_path, monkeypatch):

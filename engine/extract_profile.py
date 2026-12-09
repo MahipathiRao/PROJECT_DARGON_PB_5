@@ -8,10 +8,7 @@ Only fields that are found are returned; missing fields are not computed here.
 import re
 
 from engine.guardrails import mask_sensitive
-
-SENSITIVE_WARNING = (
-    "Sensitive numbers were removed from your text. " "Do not enter Aadhaar, PAN or bank details."
-)
+from engine.i18n import t
 
 STATE_PATTERN = re.compile(r"andhra|\bap\b|ఆంధ్ర|आंध्र")
 
@@ -196,7 +193,7 @@ def extract_profile(text, language="en"):
     masked, found_types = mask_sensitive(text or "")
     warnings = []
     if found_types:
-        warnings.append(SENSITIVE_WARNING)
+        warnings.append(t("sensitive_warning", language))
 
     lowered = masked.lower()
     profile = {}

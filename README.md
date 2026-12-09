@@ -13,6 +13,7 @@ Government scheme rules are spread across many portals, written in official lang
 - **Plain language input.** The user describes their situation in their own words. There is no long form.
 - **Eligibility with reasons.** Each scheme shows every rule as `PASS`, `UNVERIFIED` or `FAIL`, with a short explanation of why.
 - **Document checklist and steps.** Each scheme shows the documents to gather, the steps to apply, and where to apply.
+- **English, Telugu and Hindi.** The interface text, verdict labels, questions and every explanation the engine writes follow the language the user picks. **Traceable rules.** Each `PASS`, `UNVERIFIED` and `FAIL` line shows the source page, the rule basis and the date the rule was last checked.
 - **Tracking and reminders.** The user saves an application, sees it on the "My applications" screen, and downloads a calendar reminder (`.ics`).
 
 ## How the guardrails work
@@ -25,7 +26,7 @@ These are the parts that make the tool safe to use. They are enforced in code, n
 | No guessing | A rule returns `PASS` only when the profile meets a stated rule. If the data does not state the rule, or the user has not answered, the rule is `UNVERIFIED`. A scheme is `likely_eligible` only when every rule passes and no unresolved condition remains. |
 | No rules, no score | 16 of the 31 schemes have no machine-readable rules. They can never be `likely_eligible`. They are shown with the official link and the text "read the terms and conditions". |
 | No sensitive IDs | `mask_sensitive()` removes Aadhaar, PAN and bank-like numbers before extraction and before matching. The UI warns the user not to type them. |
-| Traceable | Every scheme file carries `official_source` and `last_verified`. `data/verification_log.csv` records who checked what and when. |
+| Traceable | Every scheme file carries `official_source` and `last_verified`. Every rule in the result carries a `source` object with the page, the rule basis and the date, and the UI shows it under the rule. `data/verification_log.csv` records who checked what and when. |
 
 ## Architecture
 
@@ -89,7 +90,7 @@ Every scheme file is checked against the Pydantic model in `engine/schema.py` at
 We state these on purpose.
 
 - 16 of 31 schemes have no machine-readable rules. They are shown, but not scored.
-- Output is English only. The language selector does not change the result yet.
+- Scheme names, benefits, steps and document lists stay in English, because they come from the dataset. Everything the engine and the interface write is translated. The results screen says this in the chosen language.
 - Voice input is not implemented. The button returns "not set up".
 - Reminders are a calendar file, not a push, email or SMS message.
 - The tracker has no login. It is a demo store, not a production one.

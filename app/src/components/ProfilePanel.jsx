@@ -1,38 +1,45 @@
 // Profile panel: shows the detected profile as chips, lets the user edit fields, and answers follow-up questions.
 import { useState } from 'react';
 import { answers } from '../api.js';
+import { fieldLabel, optionLabel } from '../i18n.js';
 
 // Option values must match the backend's CHOICE_FIELDS exactly (engine/match.py).
 const CHOICE = {
   state: ['Andhra Pradesh'],
   category: ['SC', 'ST', 'BC', 'OC', 'EWS', 'MINORITY'],
   education_level: ['primary', 'secondary', 'intermediate', 'graduate', 'postgraduate'],
-  occupation: ['student', 'farmer', 'daily_wage', 'auto_driver', 'self_employed', 'salaried', 'unemployed', 'homemaker', 'retired', 'other'],
+  occupation: [
+    'student',
+    'farmer',
+    'daily_wage',
+    'auto_driver',
+    'self_employed',
+    'salaried',
+    'unemployed',
+    'homemaker',
+    'retired',
+    'other',
+  ],
   gender: ['female', 'male', 'other'],
 };
 
-// Readable label for a backend value, e.g. 'daily_wage' -> 'Daily wage'. The stored value stays the backend value.
-function optionLabel(value) {
-  const text = value.replace(/_/g, ' ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 const FIELDS = [
-  { key: 'state', label: 'State', kind: 'choice' },
-  { key: 'category', label: 'Category', kind: 'choice' },
-  { key: 'annual_family_income', label: 'Annual family income (Rs)', kind: 'number' },
-  { key: 'education_level', label: 'Education level', kind: 'choice' },
-  { key: 'occupation', label: 'Occupation', kind: 'choice' },
-  { key: 'age', label: 'Age', kind: 'number' },
-  { key: 'land_acres', label: 'Land (acres)', kind: 'number' },
-  { key: 'has_bank_account', label: 'Has bank account', kind: 'bool' },
-  { key: 'has_ration_card', label: 'Has ration card', kind: 'bool' },
-  { key: 'has_disability', label: 'Has disability', kind: 'bool' },
+  { key: 'state', kind: 'choice' },
+  { key: 'category', kind: 'choice' },
+  { key: 'annual_family_income', kind: 'number' },
+  { key: 'education_level', kind: 'choice' },
+  { key: 'occupation', kind: 'choice' },
+  { key: 'age', kind: 'number' },
+  { key: 'land_acres', kind: 'number' },
+  { key: 'has_bank_account', kind: 'bool' },
+  { key: 'has_ration_card', kind: 'bool' },
+  { key: 'has_disability', kind: 'bool' },
 ];
 
-function displayValue(field, value) {
-  if (value === null || value === undefined || value === '') return 'Not known yet';
-  if (field.kind === 'bool') return value ? 'Yes' : 'No';
+function displayValue(field, value, language, t) {
+  if (value === null || value === undefined || value === '') return t('profile.unknown');
+  if (field.kind === 'bool') return value ? t('common.yes') : t('common.no');
+  if (field.kind === 'choice') return optionLabel(language, value);
   return String(value);
 }
 
@@ -46,7 +53,7 @@ function choicesFor(field, options) {
   return options && options.length ? options : CHOICE[field] || [];
 }
 
-function FieldInput({ kind, value, options, onChange, id }) {
+function FieldInput({ kind, value, options, onChange, id, language, t }) {
   const common = 'w-full rounded border-2 border-slate-700 p-2';
   if (kind === 'number') {
     return (
@@ -61,24 +68,39 @@ function FieldInput({ kind, value, options, onChange, id }) {
   }
   if (kind === 'bool') {
     return (
-      <select id={id} className={common} value={value === true ? 'yes' : value === false ? 'no' : ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Select</option>
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
+      <select
+        id={id}
+        className={common}
+        value={value === true ? 'yes' : value === false ? 'no' : ''}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{t('common.select')}</option>
+        <option value="yes">{t('common.yes')}</option>
+        <option value="no">{t('common.no')}</option>
       </select>
     );
   }
   return (
     <select id={id} className={common} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-      <option value="">Select</option>
+      <option value="">{t('common.select')}</option>
       {options.map((o) => (
-        <option key={o} value={o}>{optionLabel(o)}</option>
+        <option key={o} value={o}>
+          {optionLabel(language, o)}
+        </option>
       ))}
     </select>
   );
 }
 
-export default function ProfilePanel({ profile, questions = [], warnings = [], onUpdate, onError }) {
+export default function ProfilePanel({
+  profile,
+  questions = [],
+  warnings = [],
+  language,
+  onUpdate,
+  onError,
+  t,
+}) {
   const [edited, setEdited] = useState({});
   const [collected, setCollected] = useState({});
   const [busy, setBusy] = useState(false);
@@ -86,7 +108,7 @@ export default function ProfilePanel({ profile, questions = [], warnings = [], o
   async function submit(payload) {
     setBusy(true);
     try {
-      const res = await answers(profile, payload);
+      const res = await answers(profile, payload, language);
       onUpdate(res);
       setEdited({});
       setCollected({});
@@ -102,28 +124,31 @@ export default function ProfilePanel({ profile, questions = [], warnings = [], o
   return (
     <section className="space-y-4">
       <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h2 className="mb-3 text-2xl font-bold">What we understood</h2>
+        <h2 className="mb-3 text-2xl font-bold">{t('profile.title')}</h2>
         <div className="mb-4 flex flex-wrap gap-2">
           {FIELDS.map((f) => (
             <span key={f.key} className="rounded-full border-2 border-slate-700 px-3 py-1 text-base">
-              <strong>{f.label}:</strong> {displayValue(f, p[f.key])}
+              <strong>{fieldLabel(language, f.key)}:</strong>{' '}
+              {displayValue(f, p[f.key], language, t)}
             </span>
           ))}
         </div>
 
-        <h3 className="mb-2 text-lg font-semibold">Correct anything here</h3>
+        <h3 className="mb-2 text-lg font-semibold">{t('profile.correct')}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <div key={f.key}>
-              <label htmlFor={`edit-${f.key}`} className="block font-semibold">{f.label}</label>
+              <label htmlFor={`edit-${f.key}`} className="block font-semibold">
+                {fieldLabel(language, f.key)}
+              </label>
               <FieldInput
                 id={`edit-${f.key}`}
                 kind={f.kind}
                 value={f.key in edited ? edited[f.key] : p[f.key]}
                 options={choicesFor(f.key, null)}
-                onChange={(raw) =>
-                  setEdited({ ...edited, [f.key]: parseValue(f.kind, raw) })
-                }
+                language={language}
+                t={t}
+                onChange={(raw) => setEdited({ ...edited, [f.key]: parseValue(f.kind, raw) })}
               />
             </div>
           ))}
@@ -134,13 +159,13 @@ export default function ProfilePanel({ profile, questions = [], warnings = [], o
           disabled={busy || Object.keys(edited).length === 0}
           onClick={() => submit(edited)}
         >
-          Update results
+          {t('profile.update')}
         </button>
       </div>
 
       {warnings.length > 0 && (
         <div className="rounded-lg border-2 border-amber-600 bg-amber-50 p-4">
-          <h3 className="mb-2 font-semibold">Please note</h3>
+          <h3 className="mb-2 font-semibold">{t('profile.note')}</h3>
           <ul className="list-disc pl-6">
             {warnings.map((w, i) => (
               <li key={i}>{w}</li>
@@ -151,14 +176,17 @@ export default function ProfilePanel({ profile, questions = [], warnings = [], o
 
       {questions.length > 0 && (
         <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-          <h2 className="mb-3 text-2xl font-bold">A few quick questions</h2>
+          <h2 className="mb-3 text-2xl font-bold">{t('profile.questions')}</h2>
           <div className="space-y-4">
             {questions.map((q) => (
               <div key={q.field}>
                 <p className="mb-2 font-semibold">{q.question}</p>
                 {q.kind === 'bool' ? (
                   <div className="flex gap-2">
-                    {[{ v: true, l: 'Yes' }, { v: false, l: 'No' }].map((o) => (
+                    {[
+                      { v: true, l: t('common.yes') },
+                      { v: false, l: t('common.no') },
+                    ].map((o) => (
                       <button
                         key={o.l}
                         type="button"
@@ -180,6 +208,8 @@ export default function ProfilePanel({ profile, questions = [], warnings = [], o
                     kind={q.kind}
                     value={collected[q.field]}
                     options={choicesFor(q.field, q.options)}
+                    language={language}
+                    t={t}
                     onChange={(raw) =>
                       setCollected({ ...collected, [q.field]: parseValue(q.kind, raw) })
                     }
@@ -194,7 +224,7 @@ export default function ProfilePanel({ profile, questions = [], warnings = [], o
             disabled={busy || Object.keys(collected).length === 0}
             onClick={() => submit(collected)}
           >
-            Update results
+            {t('profile.update')}
           </button>
         </div>
       )}

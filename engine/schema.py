@@ -125,9 +125,13 @@ class Scheme(BaseModel):
 
 
 def validate_scheme(data: Any, source: str = "<data>") -> dict:
-    """Validate one scheme dict. Returns a plain dict. Raises ValueError on bad data."""
+    """Validate one scheme dict. Returns a plain dict. Raises ValueError on bad data.
+
+    Unset optional keys are left out. A dumped `all_of: None` would make a
+    plain rule look like a group and would never pass.
+    """
     try:
         scheme = Scheme.model_validate(data)
     except Exception as exc:  # pydantic ValidationError
         raise ValueError(f"invalid scheme file {source}: {exc}") from exc
-    return scheme.model_dump()
+    return scheme.model_dump(exclude_none=True)

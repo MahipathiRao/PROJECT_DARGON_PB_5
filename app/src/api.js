@@ -35,8 +35,8 @@ export function analyze(text, language) {
   return postJson('/api/analyze', { text, language });
 }
 
-export function answers(profile, answerMap) {
-  return postJson('/api/answers', { profile, answers: answerMap });
+export function answers(profile, answerMap, language = 'en') {
+  return postJson('/api/answers', { profile, answers: answerMap, language });
 }
 
 // Not in the current backend contract; assumes GET /api/schemes/{id}.

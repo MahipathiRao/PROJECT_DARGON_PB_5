@@ -13,18 +13,14 @@ import yaml
 from engine.checklist import build_checklist
 from engine.extract_profile import extract_profile
 from engine.guardrails import check_wording, mask_sensitive
+from engine.i18n import normalize_language, t, value_label
 from engine.schema import PROFILE_FIELDS, validate_scheme
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCHEMES_DIR = PROJECT_ROOT / "data" / "schemes"
 
-DISCLAIMER = (
-    "This shows likely eligibility based on public information. "
-    "It is not a guarantee. Confirm on the official portal."
-)
-NO_MATCH_NOTE = "No scheme matched your situation strongly. Showing all schemes; check each one."
-NO_RULES_TEXT = "Eligibility is written as free text. Read the terms and conditions."
-NO_RULES_EXPLANATION = "No rule can be checked automatically for this scheme."
+# Every string the engine writes comes from engine/i18n/*.json, so the
+# output follows the language the user picked. Scheme text stays as stored.
 
 VERDICT_ORDER = {
     "likely_eligible": 0,
@@ -52,27 +48,20 @@ CHOICE_FIELDS = {
     "gender": ["female", "male", "other"],
 }
 
-# field -> (question, kind, options)
-QUESTION_TEXT = {
-    "age": ("What is your age?", "number", None),
-    "annual_family_income": ("What is your annual family income?", "number", None),
-    "category": (
-        "Which category do you belong to: SC, ST, BC, OC, EWS or minority?",
-        "choice",
-        CHOICE_FIELDS["category"],
-    ),
-    "education_level": (
-        "What is your education level?",
-        "choice",
-        CHOICE_FIELDS["education_level"],
-    ),
-    "occupation": ("What is your main occupation?", "choice", CHOICE_FIELDS["occupation"]),
-    "land_acres": ("Do you own agricultural land? How many acres?", "number", None),
-    "has_bank_account": ("Do you have a bank account?", "bool", None),
-    "has_ration_card": ("Do you have a ration card?", "bool", None),
-    "has_disability": ("Do you have a disability certificate (any percentage)?", "bool", None),
-    "gender": ("Are you a woman?", "bool", None),
-    "state": ("Which state do you live in?", "choice", CHOICE_FIELDS["state"]),
+# field -> (kind, options). The question text comes from engine/i18n/*.json
+# under the key "question.<field>".
+QUESTION_META = {
+    "age": ("number", None),
+    "annual_family_income": ("number", None),
+    "category": ("choice", CHOICE_FIELDS["category"]),
+    "education_level": ("choice", CHOICE_FIELDS["education_level"]),
+    "occupation": ("choice", CHOICE_FIELDS["occupation"]),
+    "land_acres": ("number", None),
+    "has_bank_account": ("bool", None),
+    "has_ration_card": ("bool", None),
+    "has_disability": ("bool", None),
+    "gender": ("bool", None),
+    "state": ("choice", CHOICE_FIELDS["state"]),
 }
 
 # Keyword groups: a group counts toward relevance when the user's text uses one
@@ -200,22 +189,34 @@ def relevance(scheme, text_lower, profile=None):
     return score
 
 
-def _not_eligible_by_rule(rule_id, text, field, op, value, actual_text):
+def _field_label(field, language):
+    """Readable field name in the chosen language, for use inside a sentence."""
+    return t(f"field.{field}", language) if field else str(field)
+
+
+def _not_eligible_by_rule(rule_id, text, field, op, value, actual_text, language="en"):
     return {
         "rule_id": rule_id,
         "text": text,
         "result": "FAIL",
-        "explanation": f"Your {field} is {actual_text} but the rule needs {op} {value}.",
+        "explanation": t(
+            "rule_fail",
+            language,
+            field=_field_label(field, language),
+            actual=value_label(actual_text, language),
+            op=op,
+            value=value_label(value, language),
+        ),
     }
 
 
-def _evaluate_group(rule, profile):
+def _evaluate_group(rule, profile, language="en"):
     """Evaluate an all_of / any_of group. Returns {rule_id, text, result, explanation}."""
     rule_id = rule.get("id")
     text = rule.get("text") or ""
     is_all = "all_of" in rule
     children = (rule.get("all_of") if is_all else rule.get("any_of")) or []
-    reasons = [evaluate_rule(child, profile) for child in children]
+    reasons = [evaluate_rule(child, profile, language) for child in children]
     results = {reason["result"] for reason in reasons}
     if is_all:
         if "FAIL" in results:
@@ -235,13 +236,13 @@ def _evaluate_group(rule, profile):
     return {"rule_id": rule_id, "text": text, "result": result, "explanation": explanation}
 
 
-def evaluate_rule(rule, profile):
+def evaluate_rule(rule, profile, language="en"):
     """Check one rule against the profile. Returns {rule_id, text, result, explanation}.
 
     A rule may also be a group: {"id", "all_of": [...]} or {"id", "any_of": [...]}.
     """
     if "all_of" in rule or "any_of" in rule:
-        return _evaluate_group(rule, profile)
+        return _evaluate_group(rule, profile, language)
     rule_id = rule.get("id")
     text = rule.get("text")
     field = rule.get("field")
@@ -252,10 +253,14 @@ def evaluate_rule(rule, profile):
     # A state rule that names "All India" applies everywhere, so it does not
     # need the user's state.
     if field == "state" and value == "All India":
-        return {**base, "result": "PASS", "explanation": "This scheme applies across India."}
+        return {**base, "result": "PASS", "explanation": t("all_india", language)}
 
     if profile.get(field) is None:
-        return {**base, "result": "UNVERIFIED", "explanation": f"We do not know your {field} yet."}
+        return {
+            **base,
+            "result": "UNVERIFIED",
+            "explanation": t("unknown_field", language, field=_field_label(field, language)),
+        }
 
     actual = profile[field]
     try:
@@ -277,39 +282,66 @@ def evaluate_rule(rule, profile):
             return {
                 **base,
                 "result": "UNVERIFIED",
-                "explanation": f"This rule uses a check ({op}) that is not supported yet.",
+                "explanation": t("unsupported_op", language, op=op),
             }
     except TypeError:
         return {
             **base,
             "result": "UNVERIFIED",
-            "explanation": f"We cannot compare your {field} with this rule yet.",
+            "explanation": t("compare_failed", language, field=_field_label(field, language)),
         }
 
     if ok:
-        return {**base, "result": "PASS", "explanation": f"Your {field} is {actual}."}
-    return _not_eligible_by_rule(rule_id, text, field, op, value, actual)
+        return {
+            **base,
+            "result": "PASS",
+            "explanation": t(
+                "rule_pass",
+                language,
+                field=_field_label(field, language),
+                value=value_label(actual, language),
+            ),
+        }
+    return _not_eligible_by_rule(rule_id, text, field, op, value, actual, language)
 
 
-def scheme_verdict(scheme, profile):
+def _rule_source(scheme, language):
+    """Provenance for one rule: where it comes from and when it was checked."""
+    return {
+        "label": t("source_label", language),
+        "note": t("source_note", language),
+        "url": scheme.get("official_source"),
+        "last_verified": scheme.get("last_verified"),
+        "verified_by": scheme.get("verified_by") or None,
+        "eligibility_source": scheme.get("eligibility_source") or None,
+        "criteria_text": scheme.get("criteria_text") or None,
+    }
+
+
+def scheme_verdict(scheme, profile, language="en"):
     """Return (verdict, reasons) for one scheme.
 
     No rules -> needs_verification. Any FAIL -> not_eligible.
     Any UNVERIFIED -> possibly_eligible. All PASS -> possibly_eligible if the scheme
     has unresolved_conditions (with an extra reason listing them), else likely_eligible.
+    Every reason carries the source line for the rule.
     """
+    source = _rule_source(scheme, language)
     rules = scheme.get("rules") or []
     if not rules:
         return "needs_verification", [
             {
                 "rule_id": "no_machine_rules",
-                "text": NO_RULES_TEXT,
+                "text": t("no_rules_text", language),
                 "result": "UNVERIFIED",
-                "explanation": NO_RULES_EXPLANATION,
+                "explanation": t("no_rules_explanation", language),
+                "source": source,
             }
         ]
 
-    reasons = [evaluate_rule(rule, profile) for rule in rules]
+    reasons = [evaluate_rule(rule, profile, language) for rule in rules]
+    for reason in reasons:
+        reason["source"] = source
     results = {reason["result"] for reason in reasons}
     if "FAIL" in results:
         return "not_eligible", reasons
@@ -320,9 +352,14 @@ def scheme_verdict(scheme, profile):
         reasons.append(
             {
                 "rule_id": "unresolved_conditions",
-                "text": "Some conditions could not be checked automatically.",
+                "text": t("unresolved_text", language),
                 "result": "UNVERIFIED",
-                "explanation": "Please confirm: " + "; ".join(str(item) for item in unresolved),
+                "explanation": t(
+                    "unresolved_explanation",
+                    language,
+                    items="; ".join(str(item) for item in unresolved),
+                ),
+                "source": source,
             }
         )
         return "possibly_eligible", reasons
@@ -427,12 +464,18 @@ def apply_answers(profile, answers):
     return merged
 
 
-def _question_for(field):
-    question, kind, options = QUESTION_TEXT[field]
-    return {"field": field, "question": question, "kind": kind, "options": options}
+def _question_for(field, language="en"):
+    kind, options = QUESTION_META[field]
+    return {
+        "field": field,
+        "question": t(f"question.{field}", language),
+        "label": _field_label(field, language),
+        "kind": kind,
+        "options": options,
+    }
 
 
-def _scheme_result(scheme, relevance_score, verdict, reasons):
+def _scheme_result(scheme, relevance_score, verdict, reasons, language="en"):
     return {
         "scheme_id": scheme.get("scheme_id"),
         "name": scheme.get("name"),
@@ -446,6 +489,8 @@ def _scheme_result(scheme, relevance_score, verdict, reasons):
         "manual_verification_required": bool(scheme.get("manual_verification_required")),
         "unresolved_conditions": list(scheme.get("unresolved_conditions") or []),
         "verdict": verdict,
+        "verdict_label": t(f"verdict.{verdict}", language),
+        "source": _rule_source(scheme, language),
         "relevance": relevance_score,
         "reasons": reasons,
         "documents": scheme.get("documents") or [],
@@ -477,7 +522,12 @@ def _collect_generated_strings(output):
 
 
 def analyze(text, language="en", profile_overrides=None):
-    """Turn a plain-language situation into scheme results and follow-up questions."""
+    """Turn a plain-language situation into scheme results and follow-up questions.
+
+    The language code picks the text for everything the engine writes. Scheme
+    names, benefits and steps stay as stored in the YAML data.
+    """
+    language = normalize_language(language)
     masked, _ = mask_sensitive(text or "")
     text_lower = masked.lower()
 
@@ -493,8 +543,8 @@ def analyze(text, language="en", profile_overrides=None):
     not_matching = []
     for scheme in load_schemes():
         rel = relevance(scheme, text_lower, profile)
-        verdict, reasons = scheme_verdict(scheme, profile)
-        result = _scheme_result(scheme, rel, verdict, reasons)
+        verdict, reasons = scheme_verdict(scheme, profile, language)
+        result = _scheme_result(scheme, rel, verdict, reasons, language)
         if rel > 0 and verdict == "not_eligible":
             not_matching.append(
                 {
@@ -513,7 +563,7 @@ def analyze(text, language="en", profile_overrides=None):
         selection_note = ""
     else:
         chosen = fallback
-        selection_note = NO_MATCH_NOTE
+        selection_note = t("selection_note", language)
 
     chosen.sort(key=lambda pair: (-pair[1]["relevance"], VERDICT_ORDER[pair[1]["verdict"]]))
     results = [result for _, result in chosen]
@@ -529,9 +579,10 @@ def analyze(text, language="en", profile_overrides=None):
                 continue
             seen.add(field)
             missing.append(field)
-    questions = [_question_for(field) for field in missing]
+    questions = [_question_for(field, language) for field in missing]
 
     output = {
+        "language": language,
         "profile": profile,
         "warnings": warnings,
         "missing_fields": missing,
@@ -539,7 +590,7 @@ def analyze(text, language="en", profile_overrides=None):
         "results": results,
         "not_matching": not_matching,
         "selection_note": selection_note,
-        "disclaimer": DISCLAIMER,
+        "disclaimer": t("disclaimer", language),
     }
 
     violations = check_wording(_collect_generated_strings(output))
