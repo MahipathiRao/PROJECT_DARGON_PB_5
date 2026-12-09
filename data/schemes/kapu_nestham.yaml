@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "women"
 benefit: "Earlier guideline: ₹15,000/year for 5 years (total ₹75,000)"
 official_source: "https://kakinada.ap.gov.in/departments/bc-corporation/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Earlier rules: Kapu woman aged 45-60; family income and land limits; no government employee/pensioner in family; other exclusions. Do not assume new applications are open"
 rules:

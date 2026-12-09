@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "livelihood"
 benefit: "Free candidate registration, skill assessment through local secretariats, employer matching, district placement drives and access to partner job platforms. Job openings and placement numbers change over time."
 official_source: "https://kaushalam.ap.gov.in/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Job seekers in Andhra Pradesh can register; employers set role-specific education, skills, experience, age and location requirements. A registration or assessment does not guarantee selection, salary or placement. The official platform describes services as free."
 rules: []

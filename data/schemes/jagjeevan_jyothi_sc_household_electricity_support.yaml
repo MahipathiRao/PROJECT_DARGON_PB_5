@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "housing"
 benefit: "Free electricity up to 200 units/month as described by district welfare source"
 official_source: "https://kadapa.ap.gov.in/social-welfare/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Eligible SC household electricity consumer within sanctioned consumption and connection rules"
 rules:

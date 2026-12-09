@@ -5,7 +5,7 @@ state: "All India"
 category: "housing"
 benefit: "Rural house assistance as per current unit cost and convergence rules"
 official_source: "https://pmayg.nic.in/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Household identified through approved rural housing deprivation/selection list; exclusions and verification apply"
 rules: []

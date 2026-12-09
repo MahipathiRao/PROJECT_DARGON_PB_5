@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "other"
 benefit: "Generally ₹4,000/month; category-specific rates differ"
 official_source: "https://sspensions.ap.gov.in/SSP/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "AP local resident; BPL/white ration card family; age 60+; destitute; not covered by another pension; income/asset and exclusion rules apply"
 rules:

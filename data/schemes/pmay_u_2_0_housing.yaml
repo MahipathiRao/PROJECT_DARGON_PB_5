@@ -5,7 +5,7 @@ state: "All India"
 category: "housing"
 benefit: "Housing assistance under BLC/AHP/ARH/ISS verticals; amount depends on vertical and funding norms"
 official_source: "https://pmaymis.gov.in/PMAYMIS2_2024/faq.html"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Eligible urban household meeting scheme income criteria and not owning a pucca house anywhere in India, subject to vertical-specific rules"
 rules: []

@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "health"
 benefit: "Cashless treatment for listed procedures at empanelled hospitals; current benefit package must be checked"
 official_source: "https://hmfw.ap.gov.in/ntr-aarogyaseva-org.aspx"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Eligible BPL/white-ration-card family members as per state health database and scheme rules; treatment must be covered and at empanelled facility"
 rules:

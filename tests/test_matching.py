@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engine.extract_profile import extract_profile  # noqa: E402
-from engine.guardrails import mask_sensitive  # noqa: E402
+from engine.guardrails import FORBIDDEN_WORDS, check_wording, mask_sensitive  # noqa: E402
 from engine.match import analyze, load_schemes  # noqa: E402
 from reminders import reminders as reminders_mod  # noqa: E402
 from reminders.reminders import make_ics, save_entry  # noqa: E402
@@ -59,6 +59,31 @@ def test_no_guaranteed_wording(name, text):
     output = analyze(text)
     for field in ("disclaimer", "selection_note"):
         assert "guaranteed" not in str(output.get(field) or "").lower(), (name, field)
+
+
+def test_forbidden_words_are_blocked():
+    for word in ("guaranteed", "pre-qualified", "approved", "assured", "entitled"):
+        assert word in FORBIDDEN_WORDS, word
+        assert check_wording([f"You are {word} for this scheme."]), word
+
+
+def test_engine_output_has_no_forbidden_words():
+    output = analyze("I am 17 in Andhra Pradesh")
+    generated = [output["disclaimer"], output["selection_note"]]
+    generated.extend(output["warnings"])
+    generated.extend(q["question"] for q in output["questions"])
+    for result in output["results"]:
+        generated.extend(reason["explanation"] for reason in result["reasons"])
+    assert check_wording([text for text in generated if text]) == []
+
+
+def test_every_scheme_has_last_verified():
+    missing = [
+        scheme.get("scheme_id")
+        for scheme in load_schemes()
+        if not str(scheme.get("last_verified") or "").strip()
+    ]
+    assert missing == [], f"schemes without last_verified: {missing}"
 
 
 def test_missing_field_is_unverified():

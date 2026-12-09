@@ -1,1 +1,86 @@
-# PROJECT_DARGON_PB_5
+# Claim What's Yours
+
+A plain-language tool that tells Andhra Pradesh citizens which government schemes they may qualify for, why, and how to apply.
+
+Built for the ACE Builders Hackathon 2026, Problem Statement 5: Citizens and Public Services.
+
+## The problem
+
+Government scheme rules are spread across many portals, written in official language, and change often. A person who may qualify for four schemes often applies for none, because they do not know the rules or cannot read them. A long form makes this worse.
+
+## What it does
+
+- **Plain language input.** The user describes their situation in their own words. There is no long form.
+- **Eligibility with reasons.** Each scheme shows every rule as `PASS`, `UNVERIFIED` or `FAIL`, with a short explanation of why.
+- **Document checklist and steps.** Each scheme shows the documents to gather, the steps to apply, and where to apply.
+- **Tracking and reminders.** The user saves an application, sees it on the "My applications" screen, and downloads a calendar reminder (`.ics`).
+
+## How the guardrails work
+
+These are the parts that make the tool safe to use. They are enforced in code, not only in a prompt.
+
+| Guardrail | How it works |
+|---|---|
+| Never "pre-qualified" | The engine returns `likely_eligible`, `possibly_eligible`, `needs_verification` or `not_eligible`. The wording check in `engine/guardrails.py` blocks "guaranteed", "pre-qualified", "approved", "assured", "entitled" and "confirmed eligible" in any text the engine writes. |
+| No guessing | A rule returns `PASS` only when the profile meets a stated rule. If the data does not state the rule, or the user has not answered, the rule is `UNVERIFIED`. A scheme is `likely_eligible` only when every rule passes and no unresolved condition remains. |
+| No rules, no score | 16 of the 31 schemes have no machine-readable rules. They can never be `likely_eligible`. They are shown with the official link and the text "read the terms and conditions". |
+| No sensitive IDs | `mask_sensitive()` removes Aadhaar, PAN and bank-like numbers before extraction and before matching. The UI warns the user not to type them. |
+| Traceable | Every scheme file carries `official_source` and `last_verified`. `data/verification_log.csv` records who checked what and when. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[React + Vite UI] -->|/api| B[FastAPI]
+  B --> C[Rule engine<br/>engine/match.py]
+  C --> D[(data/schemes/*.yaml<br/>31 schemes)]
+  B --> E[Tracker + reminders<br/>data/tracker.json]
+  C --> F[Guardrails<br/>mask + wording check]
+```
+
+The rule engine is deterministic. There is no LLM in the matching path, so the same profile always gives the same answer, and every answer can be traced to a rule.
+
+## Data and provenance
+
+- 31 schemes in `data/schemes/*.yaml`. One file per scheme. A non-programmer can edit them.
+- Source: `AP_Government_Schemes_Eligibility_Documents_2026.xlsx`, converted by `scripts/extract_schemes.py` with the standard library only.
+- Curated rules for schemes the extractor could not parse live in `data/rule_overrides.yaml`.
+- `last_verified` in each file is the date the rule set was compiled from the dataset. It is **not** a fresh check of each portal. A test fails if any scheme has no date.
+- Rule coverage: 11 converted, 4 partial, 16 not structurable.
+
+## Run it locally
+
+```bash
+# 1. Python API
+pip install -r requirements.txt
+uvicorn api.main:app --reload --port 8000
+
+# 2. Frontend (second terminal)
+cd app
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The Vite dev server proxies `/api` to port 8000.
+
+## Run the tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## Limitations
+
+We state these on purpose.
+
+- 16 of 31 schemes have no machine-readable rules. They are shown, but not scored.
+- Output is English only. The language selector does not change the result yet.
+- Voice input is not implemented. The button returns "not set up".
+- Reminders are a calendar file, not a push, email or SMS message.
+- The tracker has no login. It is a demo store, not a production one.
+- Only Andhra Pradesh is supported.
+
+## License
+
+MIT.

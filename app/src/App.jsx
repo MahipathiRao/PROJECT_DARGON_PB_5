@@ -4,6 +4,7 @@ import Input from './components/Input.jsx';
 import ProfilePanel from './components/ProfilePanel.jsx';
 import Results from './components/Results.jsx';
 import SchemeDetail from './components/SchemeDetail.jsx';
+import MyApplications from './components/MyApplications.jsx';
 import Footer from './components/Footer.jsx';
 import ErrorBanner from './components/ErrorBanner.jsx';
 import { getUserId } from './api.js';
@@ -42,6 +43,18 @@ export default function App() {
     <div className="mx-auto max-w-3xl px-4 pb-8">
       <header className="mb-5 border-b-4 border-slate-900 py-5">
         <h1 className="text-3xl font-bold">Claim What's Yours</h1>
+        {screen !== 'applications' && (
+          <button
+            type="button"
+            className="mt-3 min-h-[3rem] rounded border-2 border-slate-800 bg-white px-4 py-2 font-semibold"
+            onClick={() => {
+              setError('');
+              setScreen('applications');
+            }}
+          >
+            My applications
+          </button>
+        )}
       </header>
 
       <ErrorBanner message={error} onClose={() => setError('')} />
@@ -67,6 +80,10 @@ export default function App() {
             />
             <Results data={analysis} onOpenScheme={openScheme} />
           </>
+        )}
+
+        {screen === 'applications' && (
+          <MyApplications userId={userId} onBack={() => setScreen(analysis ? 'results' : 'input')} />
         )}
 
         {screen === 'detail' && selected && (

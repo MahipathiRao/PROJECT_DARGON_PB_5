@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "agriculture"
 benefit: "Financial assistance during notified fishing ban period; amount and rules per current GO"
 official_source: "https://ap.gov.in/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Registered eligible marine fishing family/worker in AP; fishing vessel/occupation and registration conditions apply"
 rules: []

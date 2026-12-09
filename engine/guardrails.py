@@ -19,7 +19,17 @@ SENSITIVE_PATTERNS = [
 
 MASK_TOKEN = "[masked]"
 
-FORBIDDEN_WORDS = ["guaranteed"]
+# The brief says "lightly-eligible", never "pre-qualified". These words promise
+# an outcome the engine cannot know, so the engine must never write them.
+FORBIDDEN_WORDS = [
+    "guaranteed",
+    "pre-qualified",
+    "prequalified",
+    "approved",
+    "assured",
+    "entitled",
+    "confirmed eligible",
+]
 
 
 def find_sensitive(text):

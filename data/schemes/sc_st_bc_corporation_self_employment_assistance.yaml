@@ -5,7 +5,7 @@ state: "Andhra Pradesh"
 category: "other"
 benefit: "Bank-linked subsidy/financial assistance, skill training or livelihood support as per current unit-cost guidelines"
 official_source: "https://apsccorporation.ap.gov.in/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Applicant from notified community; age, income, family asset, project viability and one-benefit-per-family conditions as per current notification"
 rules: []

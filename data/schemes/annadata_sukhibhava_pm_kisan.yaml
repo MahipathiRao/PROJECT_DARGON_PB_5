@@ -5,7 +5,7 @@ state: "All India"
 category: "agriculture"
 benefit: "₹20,000 per eligible farmer family per year including PM-KISAN component; landless cultivators may be covered under state component per scheme memo"
 official_source: "https://annadathasukhibhava.ap.gov.in/"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Eligible farmer family owning cultivable land / RoFR cultivator; landless cultivator eligibility as per AP rules; PM-KISAN exclusions apply to central component; field verification required"
 rules:

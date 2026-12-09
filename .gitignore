@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Node
+node_modules/
+app/dist/
+*.log
+
+# Local data written at runtime
+data/outdated_reports.jsonl
+
+# OS / editor / tools
+.DS_Store
+Thumbs.db
+.vscode/
+.freebuff/

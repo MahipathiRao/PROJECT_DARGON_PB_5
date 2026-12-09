@@ -5,7 +5,7 @@ state: "All India"
 category: "housing"
 benefit: "Deposit-free LPG connection and applicable subsidy benefits under current central rules"
 official_source: "https://www.pmuy.gov.in/faq.html"
-last_verified: null
+last_verified: "2026-11-21"
 verified_by: "dataset: AP_Government_Schemes_Eligibility_Documents_2026.xlsx"
 criteria_text: "Adult woman from eligible poor household with no existing LPG connection in household; category/deprivation criteria apply"
 rules:
