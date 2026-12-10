@@ -1,6 +1,7 @@
-// Input screen: language choice, free-text or voice description of the user's situation, and sample profiles.
-import { useState } from 'react';
-import { analyze, transcribe } from '../api.js';
+// Input screen: language choice, free-text or spoken description of the user's situation, and sample profiles.
+// Voice uses the browser Web Speech API. No audio leaves the page through our server.
+import { useEffect, useRef, useState } from 'react';
+import { analyze } from '../api.js';
 import { LANGUAGES } from '../i18n.js';
 
 const SAMPLES = [
@@ -16,16 +17,30 @@ const SAMPLES = [
   },
 ];
 
-const VOICE_SUPPORTED =
-  typeof MediaRecorder !== 'undefined' &&
-  typeof navigator !== 'undefined' &&
-  !!navigator.mediaDevices;
+// Speech recognition language tags.
+const SPEECH_LANG = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN' };
+
+function getRecognition() {
+  if (typeof window === 'undefined') return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+const VOICE_SUPPORTED = getRecognition() !== null;
 
 export default function Input({ language, onLanguage, onResult, onError, t }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [recorder, setRecorder] = useState(null);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
+  const baseTextRef = useRef('');
+  const heardRef = useRef('');
+
+  // Stop the microphone when the screen closes.
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) recognitionRef.current.abort();
+    };
+  }, []);
 
   async function runAnalyze(value, lang) {
     setBusy(true);
@@ -48,130 +63,160 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
     runAnalyze(text, language);
   }
 
-  async function sendAudio(blob) {
-    setBusy(true);
-    try {
-      const res = await transcribe(blob, language);
-      const transcript = res.transcript ?? res.text ?? '';
-      setText(transcript);
-      if (!transcript.trim()) {
+  function startListening() {
+    const Recognition = getRecognition();
+    if (!Recognition) {
+      onError(t('input.voice_unsupported'));
+      return;
+    }
+
+    const rec = new Recognition();
+    rec.lang = SPEECH_LANG[language] || 'en-IN';
+    rec.interimResults = true;
+    rec.continuous = false;
+
+    const base = text.trim() ? `${text.trim()} ` : '';
+    baseTextRef.current = base;
+    heardRef.current = base;
+
+    let finalText = '';
+    rec.onresult = (event) => {
+      let interimText = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        if (result.isFinal) finalText += result[0].transcript;
+        else interimText += result[0].transcript;
+      }
+      const next = `${base}${finalText}${interimText}`;
+      heardRef.current = next;
+      setText(next);
+    };
+
+    rec.onerror = (event) => {
+      setListening(false);
+      recognitionRef.current = null;
+      const code = event.error;
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        onError(t('input.mic_denied'));
+      } else if (code === 'no-speech') {
         onError(t('input.no_audio'));
-        return;
+      } else if (code === 'network') {
+        onError(t('input.voice_network'));
+      } else if (code !== 'aborted') {
+        onError(t('input.voice_error'));
       }
-      const analysis = await analyze(transcript, language);
-      onResult(analysis);
-    } catch (err) {
-      if (err.status === 501) {
-        onError(t('input.voice_off'));
-      } else {
-        onError(err.message);
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
+    };
 
-  async function startRecording() {
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+      const heard = heardRef.current.trim();
+      // Do not check when nothing new was said.
+      if (!heard || heard === base.trim()) return;
+      runAnalyze(heard, language);
+    };
+
+    recognitionRef.current = rec;
+    setListening(true);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
-      const chunks = [];
-      rec.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-      };
-      rec.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
-        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-        sendAudio(blob);
-      };
       rec.start();
-      setRecorder(rec);
-      setRecording(true);
-    } catch (err) {
-      onError(t('input.mic_denied'));
+    } catch (_) {
+      setListening(false);
+      recognitionRef.current = null;
+      onError(t('input.voice_error'));
     }
   }
 
-  function stopRecording() {
-    if (recorder) recorder.stop();
-    setRecorder(null);
-    setRecording(false);
+  function stopListening() {
+    if (recognitionRef.current) recognitionRef.current.stop();
   }
 
   return (
-    <section className="rounded-lg border-2 border-slate-800 bg-white p-5 shadow-sm">
-      <h2 className="mb-3 text-2xl font-bold">{t('input.title')}</h2>
+    <section>
+      <div className="mb-6 flex items-baseline gap-4">
+        <span className="font-serif text-sm text-red-800">01</span>
+        <h2 className="font-serif text-3xl leading-tight text-stone-900 sm:text-4xl">
+          {t('input.title')}
+        </h2>
+      </div>
 
-      <label htmlFor="language" className="mt-2 block font-semibold">
-        {t('input.language')}
-      </label>
-      <select
-        id="language"
-        className="mb-4 w-full rounded border-2 border-slate-700 p-2"
-        value={language}
-        onChange={(e) => onLanguage(e.target.value)}
-      >
-        {LANGUAGES.map((l) => (
-          <option key={l.value} value={l.value}>
-            {l.label}
-          </option>
-        ))}
-      </select>
+      <div className="mb-7">
+        <p className="kicker mb-3">{t('input.language')}</p>
+        <div role="group" aria-label={t('input.language')} className="flex flex-wrap gap-x-6 gap-y-2">
+          {LANGUAGES.map((l) => (
+            <button
+              key={l.value}
+              type="button"
+              aria-pressed={language === l.value}
+              className={`border-b-2 pb-0.5 text-[0.95rem] transition-colors ${
+                language === l.value
+                  ? 'border-red-800 font-semibold text-red-800'
+                  : 'border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-900'
+              }`}
+              onClick={() => onLanguage(l.value)}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <label htmlFor="situation" className="block font-semibold">
+      <label htmlFor="situation" className="kicker mb-2 block">
         {t('input.tell_us')}
       </label>
       <textarea
         id="situation"
-        className="mb-3 min-h-[9rem] w-full rounded border-2 border-slate-700 p-3"
+        className="field mb-5 min-h-[8rem] font-serif text-lg leading-snug"
         placeholder={t('input.placeholder')}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
 
-      <p className="mb-3 rounded bg-amber-50 p-3 text-base font-semibold text-slate-800">
+      <p className="mb-7 border-l-2 border-red-800 pl-4 text-base text-stone-700">
         {t('input.privacy')}
       </p>
 
-      <div className="mb-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="min-h-[3rem] rounded bg-blue-800 px-5 py-2 font-bold text-white disabled:opacity-50"
-          onClick={handleCheck}
-          disabled={busy}
-        >
+      <div className="mb-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <button type="button" className="btn-primary" onClick={handleCheck} disabled={busy}>
           {busy ? t('input.checking') : t('input.check')}
         </button>
         {VOICE_SUPPORTED && (
           <button
             type="button"
-            className={`min-h-[3rem] rounded border-2 px-5 py-2 font-bold disabled:opacity-50 ${
-              recording ? 'border-red-700 bg-red-700 text-white' : 'border-slate-800 bg-white'
+            className={`btn-link ${
+              listening ? 'border-red-800 font-bold text-red-800' : ''
             }`}
-            onClick={recording ? stopRecording : startRecording}
+            onClick={listening ? stopListening : startListening}
             disabled={busy}
-            aria-pressed={recording}
+            aria-pressed={listening}
           >
-            {recording ? t('input.stop') : t('input.speak')}
+            {listening ? `● ${t('input.stop')}` : t('input.speak')}
           </button>
+        )}
+        {listening && (
+          <span className="kicker text-red-800" role="status">
+            {t('input.listening')}
+          </span>
         )}
       </div>
 
-      <h3 className="mb-2 mt-4 text-lg font-semibold">{t('input.sample_title')}</h3>
-      <div className="flex flex-wrap gap-2">
-        {SAMPLES.map((s) => (
-          <button
-            key={s.labelKey}
-            type="button"
-            className="min-h-[3rem] rounded border-2 border-slate-800 bg-white px-4 py-2 font-semibold"
-            onClick={() => {
-              onLanguage(s.language);
-              setText(s.text);
-            }}
-          >
-            {t(s.labelKey)}
-          </button>
-        ))}
+      <div className="border-t border-stone-300 pt-5">
+        <p className="kicker mb-3">{t('input.sample_title')}</p>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {SAMPLES.map((s) => (
+            <button
+              key={s.labelKey}
+              type="button"
+              className="btn-link"
+              onClick={() => {
+                onLanguage(s.language);
+                setText(s.text);
+              }}
+            >
+              {t(s.labelKey)}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

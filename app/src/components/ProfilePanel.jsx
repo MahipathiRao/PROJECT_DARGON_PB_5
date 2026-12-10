@@ -1,4 +1,4 @@
-// Profile panel: shows the detected profile as chips, lets the user edit fields, and answers follow-up questions.
+// Profile panel: shows the detected profile as a list, lets the user edit fields, and answers follow-up questions.
 import { useState } from 'react';
 import { answers } from '../api.js';
 import { fieldLabel, optionLabel } from '../i18n.js';
@@ -54,7 +54,7 @@ function choicesFor(field, options) {
 }
 
 function FieldInput({ kind, value, options, onChange, id, language, t }) {
-  const common = 'w-full rounded border-2 border-slate-700 p-2';
+  const common = 'field';
   if (kind === 'number') {
     return (
       <input
@@ -122,23 +122,31 @@ export default function ProfilePanel({
   const p = profile || {};
 
   return (
-    <section className="space-y-4">
-      <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h2 className="mb-3 text-2xl font-bold">{t('profile.title')}</h2>
-        <div className="mb-4 flex flex-wrap gap-2">
-          {FIELDS.map((f) => (
-            <span key={f.key} className="rounded-full border-2 border-slate-700 px-3 py-1 text-base">
-              <strong>{fieldLabel(language, f.key)}:</strong>{' '}
-              {displayValue(f, p[f.key], language, t)}
-            </span>
-          ))}
+    <section className="space-y-11">
+      <div>
+        <div className="mb-6 flex items-baseline gap-4">
+          <span className="font-serif text-sm text-red-800">02</span>
+          <h2 className="font-serif text-3xl leading-tight text-stone-900 sm:text-4xl">
+            {t('profile.title')}
+          </h2>
         </div>
 
-        <h3 className="mb-2 text-lg font-semibold">{t('profile.correct')}</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-4 border-y border-stone-300 py-5 sm:grid-cols-2 lg:grid-cols-3">
+          {FIELDS.map((f) => (
+            <div key={f.key} className="flex items-baseline justify-between gap-3 border-b border-stone-200 pb-2">
+              <dt className="kicker">{fieldLabel(language, f.key)}</dt>
+              <dd className="text-right font-serif text-lg leading-snug text-stone-900">
+                {displayValue(f, p[f.key], language, t)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <h3 className="kicker mt-8 mb-4">{t('profile.correct')}</h3>
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <div key={f.key}>
-              <label htmlFor={`edit-${f.key}`} className="block font-semibold">
+              <label htmlFor={`edit-${f.key}`} className="kicker mb-1 block">
                 {fieldLabel(language, f.key)}
               </label>
               <FieldInput
@@ -155,7 +163,7 @@ export default function ProfilePanel({
         </div>
         <button
           type="button"
-          className="mt-4 min-h-[3rem] w-full rounded bg-blue-800 px-5 py-2 font-bold text-white disabled:opacity-50"
+          className="btn-primary mt-7"
           disabled={busy || Object.keys(edited).length === 0}
           onClick={() => submit(edited)}
         >
@@ -164,9 +172,9 @@ export default function ProfilePanel({
       </div>
 
       {warnings.length > 0 && (
-        <div className="rounded-lg border-2 border-amber-600 bg-amber-50 p-4">
-          <h3 className="mb-2 font-semibold">{t('profile.note')}</h3>
-          <ul className="list-disc pl-6">
+        <div className="border-l-2 border-red-800 pl-4">
+          <h3 className="kicker text-red-800">{t('profile.note')}</h3>
+          <ul className="mt-2 list-disc pl-5 leading-snug text-stone-700">
             {warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}
@@ -175,14 +183,34 @@ export default function ProfilePanel({
       )}
 
       {questions.length > 0 && (
-        <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-          <h2 className="mb-3 text-2xl font-bold">{t('profile.questions')}</h2>
-          <div className="space-y-4">
+        <div className="border-t border-stone-300 pt-7">
+          <div className="mb-5 flex items-baseline gap-4">
+            <span className="font-serif text-sm text-red-800">03</span>
+            <h2 className="font-serif text-2xl leading-tight text-stone-900 sm:text-3xl">
+              {t('profile.questions')}
+            </h2>
+          </div>
+          <div className="space-y-5">
             {questions.map((q) => (
-              <div key={q.field}>
-                <p className="mb-2 font-semibold">{q.question}</p>
-                {q.kind === 'bool' ? (
-                  <div className="flex gap-2">
+              <div key={q.field} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-6">
+                <div>
+                  <p className="mb-2 font-serif text-lg leading-snug">{q.question}</p>
+                  {q.kind !== 'bool' && (
+                    <FieldInput
+                      id={`q-${q.field}`}
+                      kind={q.kind}
+                      value={collected[q.field]}
+                      options={choicesFor(q.field, q.options)}
+                      language={language}
+                      t={t}
+                      onChange={(raw) =>
+                        setCollected({ ...collected, [q.field]: parseValue(q.kind, raw) })
+                      }
+                    />
+                  )}
+                </div>
+                {q.kind === 'bool' && (
+                  <div className="flex gap-3">
                     {[
                       { v: true, l: t('common.yes') },
                       { v: false, l: t('common.no') },
@@ -191,10 +219,10 @@ export default function ProfilePanel({
                         key={o.l}
                         type="button"
                         aria-pressed={collected[q.field] === o.v}
-                        className={`min-h-[3rem] rounded border-2 px-5 py-2 font-bold ${
+                        className={`min-h-[2.6rem] border px-5 py-1.5 text-[0.78rem] font-semibold uppercase tracking-[0.14em] transition-colors ${
                           collected[q.field] === o.v
-                            ? 'border-blue-800 bg-blue-800 text-white'
-                            : 'border-slate-800 bg-white'
+                            ? 'border-stone-900 bg-stone-900 text-stone-50'
+                            : 'border-stone-400 text-stone-700 hover:border-stone-900'
                         }`}
                         onClick={() => setCollected({ ...collected, [q.field]: o.v })}
                       >
@@ -202,25 +230,13 @@ export default function ProfilePanel({
                       </button>
                     ))}
                   </div>
-                ) : (
-                  <FieldInput
-                    id={`q-${q.field}`}
-                    kind={q.kind}
-                    value={collected[q.field]}
-                    options={choicesFor(q.field, q.options)}
-                    language={language}
-                    t={t}
-                    onChange={(raw) =>
-                      setCollected({ ...collected, [q.field]: parseValue(q.kind, raw) })
-                    }
-                  />
                 )}
               </div>
             ))}
           </div>
           <button
             type="button"
-            className="mt-4 min-h-[3rem] w-full rounded bg-blue-800 px-5 py-2 font-bold text-white disabled:opacity-50"
+            className="btn-primary mt-7"
             disabled={busy || Object.keys(collected).length === 0}
             onClick={() => submit(collected)}
           >

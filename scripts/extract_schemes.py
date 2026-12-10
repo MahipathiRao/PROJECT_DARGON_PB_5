@@ -131,8 +131,11 @@ def local(tag):
     return tag.rsplit("}", 1)[-1]
 
 
-def col_index(ref):
-    letters = re.match(r"[A-Z]+", ref.upper()).group(0)
+def col_index(ref: str) -> int:
+    match = re.match(r"[A-Z]+", ref.upper())
+    if match is None:  # no column letters in the cell reference
+        return -1
+    letters = match.group(0)
     n = 0
     for ch in letters:
         n = n * 26 + ord(ch) - 64
@@ -320,7 +323,9 @@ def to_num(text):
 def build_rules(criteria):
     """Return (rules, unmapped_sentences). Only rules clearly stated in the text are added."""
     sentences = split_sentences(criteria)
-    rules, mapped, counts = [], set(), {}
+    rules: list[dict] = []
+    mapped: set[int] = set()
+    counts: dict[str, int] = {}
 
     def add(field, kind, op, value, i):
         base = f"{field}_{kind}"

@@ -45,26 +45,45 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-8" lang={language}>
-      <header className="mb-5 border-b-4 border-slate-900 py-5">
-        <h1 className="text-3xl font-bold">Claim What's Yours</h1>
-        {screen !== 'applications' && (
-          <button
-            type="button"
-            className="mt-3 min-h-[3rem] rounded border-2 border-slate-800 bg-white px-4 py-2 font-semibold"
-            onClick={() => {
-              setError('');
-              setScreen('applications');
-            }}
-          >
-            {t('nav.applications')}
-          </button>
-        )}
+    <div className="mx-auto max-w-4xl px-5 pb-16 sm:px-8" lang={language}>
+      <header className="border-b-2 border-stone-900 pb-5 pt-9">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <p className="kicker">{t('header.kicker')}</p>
+          <p className="kicker">{t('header.free')}</p>
+        </div>
+
+        <h1 className="mt-6 font-serif text-5xl leading-[0.95] tracking-tight text-stone-900 sm:text-6xl">
+          Claim What&rsquo;s Yours
+        </h1>
+
+        <p className="mt-4 max-w-2xl font-serif text-lg italic leading-snug text-stone-600">
+          {t('header.tagline')}
+        </p>
+
+        <nav className="mt-7 flex flex-wrap gap-x-7 gap-y-3">
+          {screen !== 'applications' && (
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => {
+                setError('');
+                setScreen('applications');
+              }}
+            >
+              {t('nav.applications')}
+            </button>
+          )}
+          {screen !== 'input' && (
+            <button type="button" className="btn-link" onClick={restart}>
+              {t('nav.start_again')}
+            </button>
+          )}
+        </nav>
       </header>
 
       <ErrorBanner message={error} onClose={() => setError('')} />
 
-      <main className="space-y-5">
+      <main className="mt-9 space-y-11">
         {screen === 'input' && (
           <Input
             language={language}
@@ -77,13 +96,6 @@ export default function App() {
 
         {screen === 'results' && analysis && (
           <>
-            <button
-              type="button"
-              className="min-h-[3rem] rounded border-2 border-slate-800 bg-white px-4 py-2 font-semibold"
-              onClick={restart}
-            >
-              {t('nav.start_again')}
-            </button>
             <ProfilePanel
               profile={analysis.profile}
               questions={analysis.questions || []}
@@ -93,17 +105,16 @@ export default function App() {
               onError={setError}
               t={t}
             />
-            <Results
-              data={analysis}
-              language={language}
-              onOpenScheme={openScheme}
-              t={t}
-            />
+            <Results data={analysis} language={language} onOpenScheme={openScheme} t={t} />
           </>
         )}
 
         {screen === 'applications' && (
-          <MyApplications userId={userId} onBack={() => setScreen(analysis ? 'results' : 'input')} />
+          <MyApplications
+            userId={userId}
+            onBack={() => setScreen(analysis ? 'results' : 'input')}
+            t={t}
+          />
         )}
 
         {screen === 'detail' && selected && (

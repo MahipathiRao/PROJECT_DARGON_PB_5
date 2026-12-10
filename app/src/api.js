@@ -52,13 +52,6 @@ export function getTracker(userId) {
   return request(`/api/tracker/${encodeURIComponent(userId)}`);
 }
 
-export function transcribe(blob, language) {
-  const form = new FormData();
-  form.append('audio', blob, 'recording.webm');
-  form.append('language', language);
-  return request('/api/voice-evaluate', { method: 'POST', body: form });
-}
-
 export function reportOutdated(schemeId, note = '') {
   return postJson('/api/report-outdated', { scheme_id: schemeId, note });
 }

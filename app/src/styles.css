@@ -1,13 +1,58 @@
-/* Global styles: Tailwind layers, large base text, and a visible focus outline. */
+/* Global styles: editorial look. Paper background, serif headlines, hairline rules, square buttons. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html {
-  font-size: 18px;
+@layer base {
+  html {
+    font-size: 18px;
+  }
+
+  body {
+    background-color: #faf7f2;
+    color: #141414;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 2px solid #a3261c;
+    outline-offset: 3px;
+  }
 }
 
-:focus-visible {
-  outline: 3px solid #1d4ed8;
-  outline-offset: 2px;
+@layer components {
+  .kicker {
+    @apply text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-stone-500;
+  }
+
+  .card {
+    @apply border-t border-stone-300 pt-7;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-[2.9rem] items-center justify-center gap-2 border border-stone-900 bg-stone-900 px-6 py-2 text-[0.8rem] font-semibold uppercase tracking-[0.16em] text-stone-50 transition-colors hover:border-red-800 hover:bg-red-800 disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-transparent disabled:text-stone-400;
+  }
+
+  .btn-ghost {
+    @apply inline-flex min-h-[2.9rem] items-center justify-center gap-2 border border-stone-900 bg-transparent px-6 py-2 text-[0.8rem] font-semibold uppercase tracking-[0.16em] text-stone-900 transition-colors hover:bg-stone-900 hover:text-stone-50 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-link {
+    @apply border-b border-stone-400 pb-0.5 text-left text-[0.8rem] font-semibold uppercase tracking-[0.16em] text-stone-700 transition-colors hover:border-red-800 hover:text-red-800;
+  }
+
+  .field {
+    @apply w-full border-0 border-b-2 border-stone-400 bg-transparent px-0 py-2 text-stone-900 transition-colors focus:border-red-800;
+  }
+
+  .rule {
+    @apply border-t border-stone-300;
+  }
 }

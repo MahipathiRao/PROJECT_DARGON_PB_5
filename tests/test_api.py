@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import sys
@@ -61,9 +60,9 @@ def test_request_id_header_and_log_line(client, caplog):
     assert response.headers["X-Request-ID"]
     events = [record for record in caplog.records if record.getMessage() == "request"]
     assert events, "no request log line"
-    assert events[-1].path == "/api/meta"  # type: ignore[attr-defined]
-    assert events[-1].status == 200  # type: ignore[attr-defined]
-    assert events[-1].duration_ms >= 0  # type: ignore[attr-defined]
+    assert events[-1].path == "/api/meta"
+    assert events[-1].status == 200
+    assert events[-1].duration_ms >= 0
 
 
 def test_no_log_line_for_health(client, caplog):
@@ -161,9 +160,3 @@ def test_compose_keeps_data_read_only_and_state_writable():
     assert "api-state:/app/state" in api["volumes"]
     assert api["environment"]["STATE_DIR"] == "/app/state"
     assert "api-state" in compose["volumes"]
-
-
-def test_voice_endpoint_is_not_implemented_without_a_provider(client):
-    files = {"audio": ("a.webm", io.BytesIO(b"fake"), "audio/webm")}
-    response = client.post("/api/voice-evaluate", files=files, data={"language": "en"})
-    assert response.status_code == 501

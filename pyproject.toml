@@ -7,9 +7,6 @@ exclude = ["app", "scratch", ".git", ".freebuff"]
 select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM"]
 ignore = ["E501"]
 
-[tool.ruff.lint.per-file-ignores]
-"api/main.py" = ["B008"]  # FastAPI uses File(...) / Form(...) in defaults
-
 [tool.black]
 line-length = 100
 target-version = ["py312"]

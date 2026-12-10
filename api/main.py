@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
@@ -24,7 +24,6 @@ from api.logging_config import setup_logging  # noqa: E402
 from api.meta import build_meta  # noqa: E402
 from config import OUTDATED_REPORTS_PATH  # noqa: E402
 from engine.match import analyze, apply_answers, load_schemes  # noqa: E402
-from engine.stt import transcribe  # noqa: E402
 from reminders.reminders import (  # noqa: E402
     compute_reminders,
     get_entries,
@@ -166,19 +165,6 @@ def get_scheme(scheme_id: str):
         if scheme.get("scheme_id") == scheme_id:
             return scheme
     raise HTTPException(status_code=404, detail=f"unknown scheme_id: {scheme_id}")
-
-
-@app.post("/api/voice-evaluate")
-async def voice_evaluate(
-    audio: UploadFile = File(...),
-    language: str = Form("en"),
-):
-    audio_bytes = await audio.read()
-    try:
-        transcript = transcribe(audio_bytes, language)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=501, detail=str(exc)) from exc
-    return analyze(transcript, language)
 
 
 @app.post("/api/tracker")

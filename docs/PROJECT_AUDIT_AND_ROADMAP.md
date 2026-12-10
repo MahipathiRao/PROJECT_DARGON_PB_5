@@ -41,7 +41,7 @@ It has four parts:
 
 ```
 api/main.py            FastAPI app, 8 endpoints
-engine/                match.py, extract_profile.py, guardrails.py, checklist.py, stt.py
+engine/                match.py, extract_profile.py, guardrails.py, checklist.py
 reminders/reminders.py Tracker JSON store, reminder engine, .ics export
 data/schemes/*.yaml    31 scheme files (editable data — good)
 data/rule_overrides.yaml  Curated rules for schemes the extractor could not parse
@@ -83,7 +83,7 @@ These are real strengths. Keep them.
 |---|---|---|---|
 | R1 plain language, no long form | **Partial** | Free-text box works. But `extract_profile(text, language)` accepts `language` and **never uses it**. Every output string is English. The Telugu/Hindi selector changes nothing in the result. | Add a real language layer (see P1-5). |
 | R1 regional language | **Not met** | No translation of scheme names, benefits, steps, reasons or questions. | Same as above. |
-| R1 voice | **Not met** | `engine/stt.py` raises `NotImplementedError`. The UI shows a "Speak instead" button that always fails with 501. | Implement with the free browser Web Speech API, or remove the button. |
+| R1 voice | **Met** | The input screen uses the browser Web Speech API. No audio goes to the server. Chrome and Edge only, and accuracy for Telugu and Hindi is moderate. | Keep the typed flow for other browsers. Add server speech-to-text only if it must work offline. |
 | R2 reasoning | **Met** | Each result carries `reasons[]` with `result`, `text` and `explanation`. The UI shows `[PASS]` / `[UNVERIFIED]` / `[FAIL]` badges. | Add the rule's source line next to each reason (see R5). |
 | R3 checklist and steps | **Partial** | `build_checklist()` returns documents and numbered steps. But the steps are generated from one template in the ETL: "Gather the documents listed above / Apply: … / Note the application ID". They are not personalised and not scheme-specific. | Write real steps per scheme, or generate them from `where_to_apply` + `documents` with better templates. |
 | R3 personalisation | **Partial** | The checklist is the same for every user of a scheme. It does not change with the user's profile. | Mark documents the user already has (ration card, bank account) as "you have this". |
@@ -126,14 +126,14 @@ A reviewer who opens this repository sees 3518 dependency files and a one-line R
 torch  torchaudio  transformers  sentencepiece  soundfile  huggingface_hub
 ```
 
-No module imports any of these. `engine/stt.py` does not use them. On a fresh machine this is a multi-gigabyte download for zero function.
+No module imports any of these. On a fresh machine this is a multi-gigabyte download for zero function.
 
 **Fix:** delete the six unused packages, pin every remaining version, and split into `requirements.txt` (runtime) and `requirements-dev.txt` (pytest, ruff, mypy).
 
 ### 5.3 Configuration
 
 - `.env.example` starts with the line `[TEMPLATE]`. That is not valid dotenv syntax and will break any loader.
-- It names `GEMINI_API_KEY` and `GEMINI_STT_MODEL`. **No code reads either variable.** `stt.py` reads `STT_PROVIDER` instead.
+- It names `GEMINI_API_KEY` and `GEMINI_STT_MODEL`. **No code reads either variable.**
 - Nothing loads a `.env` file. `python-dotenv` is not installed and not called.
 
 **Fix:** make `.env.example` match the variables the code actually reads, or delete it until a real key is needed.
@@ -270,7 +270,7 @@ jobs:
 
 | # | Task | Why |
 |---|---|---|
-| P2-1 | Voice input with the browser Web Speech API (`webkitSpeechRecognition`, `lang: 'te-IN'`) | Free, no key, no server. Removes the broken button. |
+| P2-1 | Voice input with the browser Web Speech API (`webkitSpeechRecognition`, `lang: 'te-IN'`) | Done. Free, no key, no server. |
 | P2-2 | One real reminder channel: email via Resend or Brevo free tier, or WhatsApp Cloud API free tier | R4 says "so nothing lapses". An `.ics` file is passive. |
 | P2-3 | Personalised checklist: mark documents the user already has from their profile | R3 says "personalised". |
 | P2-4 | Better steps: replace the 3-line template with real per-scheme steps | R3 quality. |
@@ -356,7 +356,7 @@ State these in the pitch. They are not weaknesses if you name them first.
 - 16 of 31 schemes have no machine-readable rules. They are shown, but not scored.
 - `last_verified` is empty for all 31 schemes. This is the top fix.
 - Output is English only. The language selector does not change the result.
-- Voice input is not implemented.
+- Voice input needs Chrome or Edge and an internet connection.
 - Reminders are a calendar file, not a notification.
 - The tracker has no login. It is a demo store, not a production one.
 - Only Andhra Pradesh is supported. `CHOICE_FIELDS["state"]` has one value.

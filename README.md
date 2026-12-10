@@ -39,7 +39,7 @@ flowchart LR
   C --> F[Guardrails<br/>mask + wording check]
 ```
 
-The rule engine is deterministic. There is no LLM in the matching path, so the same profile always gives the same answer, and every answer can be traced to a rule.
+The rule engine is deterministic. There is no LLM in the matching path, so the same profile always gives the same answer, and every answer can be traced to a rule. `docs/ARCHITECTURE.md` has the full picture: the parts, the request flow, and where the rule data, the state folder and the language files sit.
 
 ## Data and provenance
 
@@ -113,7 +113,7 @@ We state these on purpose.
 
 - 14 of 31 schemes have no machine-readable rules. They are shown, but not scored.
 - Scheme names, benefits, steps and document lists stay in English, because they come from the dataset. Everything the engine and the interface write is translated. The results screen says this in the chosen language.
-- Voice input is not implemented. The button returns "not set up".
+- Voice input uses the browser Web Speech API. It works in Chrome and Edge, needs an internet connection, and gives moderate accuracy for Telugu and Hindi. See `docs/VOICE_INPUT_REPORT.md`.
 - Reminders are a calendar file, not a push, email or SMS message.
 - The tracker has no login. It is a demo store, not a production one.
 - Only Andhra Pradesh is supported.

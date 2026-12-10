@@ -53,71 +53,90 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
   const deadline = scheme.deadline || scheme.deadline_date;
 
   return (
-    <section className="space-y-4">
-      <button
-        type="button"
-        className="min-h-[3rem] rounded border-2 border-slate-800 bg-white px-4 py-2 font-semibold"
-        onClick={onBack}
-      >
-        {t('detail.back')}
-      </button>
+    <section className="space-y-11">
+      <div>
+        <button type="button" className="btn-link mb-7" onClick={onBack}>
+          &larr; {t('detail.back')}
+        </button>
 
-      <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h2 className="mb-2 text-2xl font-bold">{scheme.name}</h2>
-        <p className="mb-4">{scheme.benefit}</p>
-
-        <h3 className="mb-2 text-lg font-semibold">{t('detail.documents')}</h3>
-        {documents.length === 0 && (
-          <p className="text-base text-slate-700">{t('detail.no_documents')}</p>
-        )}
-        <ul className="mb-4 space-y-2">
-          {documents.map((doc, i) => (
-            <li key={i}>
-              <label className="flex items-start gap-3 font-normal">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-5 w-5"
-                  checked={!!checked[i]}
-                  onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })}
-                />
-                <span>{doc.label}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-
-        <h3 className="mb-2 text-lg font-semibold">{t('detail.steps')}</h3>
-        <ol className="mb-4 list-decimal space-y-1 pl-6">
-          {steps.map((step, i) => (
-            <li key={i}>{step}</li>
-          ))}
-        </ol>
-
-        {checklist.where_to_apply != null && (
-          <p className="mb-2">
-            <strong>{t('detail.where')}:</strong> {checklist.where_to_apply}
-          </p>
-        )}
-        {checklist.terms_and_conditions != null && (
-          <p className="mb-2">
-            <strong>{t('detail.terms')}:</strong> {checklist.terms_and_conditions}
-          </p>
-        )}
-        <p className="mb-4">
-          <strong>{t('detail.deadline')}:</strong> {deadline ? deadline : t('detail.no_deadline')}
+        <p className="kicker mb-3">{t('results.last_verified')}: {scheme.last_verified || '—'}</p>
+        <h2 className="font-serif text-4xl leading-[1.05] text-stone-900">{scheme.name}</h2>
+        <p className="mt-4 max-w-2xl border-l-2 border-stone-900 pl-4 font-serif text-lg italic leading-snug text-stone-700">
+          {scheme.benefit}
         </p>
+
+        <div className="mt-9 grid gap-10 lg:grid-cols-2">
+          <div>
+            <h3 className="kicker mb-3">{t('detail.documents')}</h3>
+            {documents.length === 0 && (
+              <p className="text-base text-stone-600">{t('detail.no_documents')}</p>
+            )}
+            <ul className="border-t border-stone-300">
+              {documents.map((doc, i) => (
+                <li key={i} className="border-b border-stone-300">
+                  <label className="flex cursor-pointer items-start gap-3 py-3 leading-snug">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-4 w-4 accent-stone-900"
+                      checked={!!checked[i]}
+                      onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })}
+                    />
+                    <span className={checked[i] ? 'text-stone-400 line-through' : ''}>
+                      {doc.label}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="kicker mb-3">{t('detail.steps')}</h3>
+            <ol className="space-y-4">
+              {steps.map((step, i) => (
+                <li key={i} className="flex gap-4">
+                  <span className="w-7 shrink-0 font-serif text-2xl leading-none text-red-800">
+                    {i + 1}
+                  </span>
+                  <span className="leading-snug text-stone-800">
+                    {String(step).replace(/^\s*\d+[.)]\s*/, '')}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <dl className="mt-10 grid gap-x-10 gap-y-4 border-t border-stone-300 pt-6 sm:grid-cols-3">
+          {checklist.where_to_apply != null && (
+            <div>
+              <dt className="kicker mb-1">{t('detail.where')}</dt>
+              <dd className="leading-snug">{checklist.where_to_apply}</dd>
+            </div>
+          )}
+          {checklist.terms_and_conditions != null && (
+            <div>
+              <dt className="kicker mb-1">{t('detail.terms')}</dt>
+              <dd className="leading-snug">{checklist.terms_and_conditions}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="kicker mb-1">{t('detail.deadline')}</dt>
+            <dd className="leading-snug">{deadline ? deadline : t('detail.no_deadline')}</dd>
+          </div>
+        </dl>
       </div>
 
-      <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h3 className="mb-3 text-lg font-semibold">{t('detail.track')}</h3>
-        <form className="space-y-3" onSubmit={handleSave}>
+      <div className="border-t border-stone-300 pt-7">
+        <h3 className="mb-5 font-serif text-2xl text-stone-900">{t('detail.track')}</h3>
+        <form className="grid gap-x-8 gap-y-5 sm:grid-cols-2" onSubmit={handleSave}>
           <div>
-            <label htmlFor="status" className="block font-semibold">
+            <label htmlFor="status" className="kicker mb-1 block">
               {t('detail.status')}
             </label>
             <select
               id="status"
-              className="w-full rounded border-2 border-slate-700 p-2"
+              className="field"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
@@ -129,60 +148,60 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
             </select>
           </div>
           <div>
-            <label htmlFor="app-id" className="block font-semibold">
+            <label htmlFor="app-id" className="kicker mb-1 block">
               {t('detail.application_id')}
             </label>
             <input
               id="app-id"
               type="text"
-              className="w-full rounded border-2 border-slate-700 p-2"
+              className="field"
               value={applicationId}
               onChange={(e) => setApplicationId(e.target.value)}
             />
           </div>
           <div>
-            <label htmlFor="applied-on" className="block font-semibold">
+            <label htmlFor="applied-on" className="kicker mb-1 block">
               {t('detail.applied_on')}
             </label>
             <input
               id="applied-on"
               type="date"
-              className="w-full rounded border-2 border-slate-700 p-2"
+              className="field"
               value={appliedOn}
               onChange={(e) => setAppliedOn(e.target.value)}
             />
           </div>
-          <button
-            type="submit"
-            className="min-h-[3rem] w-full rounded bg-blue-800 px-5 py-2 font-bold text-white"
-          >
-            {t('detail.save')}
-          </button>
-          {saveMsg && <p className="font-semibold text-green-800">{saveMsg}</p>}
+          <div className="flex items-end">
+            <button type="submit" className="btn-primary w-full sm:w-auto">
+              {t('detail.save')}
+            </button>
+          </div>
         </form>
-        <p className="mt-4">
-          <a className="font-semibold text-blue-800 underline" href={icsUrl(userId)}>
+        {saveMsg && <p className="mt-4 text-base font-semibold text-emerald-800">{saveMsg}</p>}
+        <p className="mt-6">
+          <a className="btn-link" href={icsUrl(userId)}>
             {t('detail.ics')}
           </a>
         </p>
       </div>
 
-      <div className="rounded-lg border-2 border-slate-800 bg-white p-5">
-        <h3 className="mb-2 text-lg font-semibold">{t('detail.reminders')}</h3>
+      <div className="border-t border-stone-300 pt-7">
+        <h3 className="kicker mb-3">{t('detail.reminders')}</h3>
         {reminders.length === 0 && (
-          <p className="text-base text-slate-700">{t('detail.no_reminders')}</p>
+          <p className="text-base text-stone-600">{t('detail.no_reminders')}</p>
         )}
-        <ul className="list-disc space-y-1 pl-6">
+        <ul className="border-t border-stone-300">
           {reminders.map((r, i) => (
-            <li key={i}>
-              {r.message} {r.due_date && <span>({r.due_date})</span>}
+            <li key={i} className="flex flex-wrap justify-between gap-2 border-b border-stone-300 py-3">
+              <span className="leading-snug">{r.message}</span>
+              {r.due_date && <span className="kicker">{r.due_date}</span>}
             </li>
           ))}
         </ul>
       </div>
 
       {error && (
-        <p className="font-semibold text-red-700" role="alert">
+        <p className="border-l-2 border-red-800 pl-4 font-semibold text-red-800" role="alert">
           {error}
         </p>
       )}
