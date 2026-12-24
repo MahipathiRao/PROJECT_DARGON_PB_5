@@ -1,18 +1,38 @@
 // API client: the ONLY module in the frontend that calls fetch. All URLs are relative (/api).
 // Non-OK responses throw an Error with the server's detail (or statusText) and a numeric .status.
 
+const OFFLINE_MESSAGE =
+  'Cannot reach the service. Start the API (python scripts/dev.py) and try again.';
+const SERVER_MESSAGE =
+  'The service is not available right now. Please try again in a moment. If it stays down, restart the API with python scripts/dev.py.';
+
 async function request(path, options = {}) {
-  const res = await fetch(path, options);
+  let res;
+  try {
+    res = await fetch(path, options);
+  } catch (_) {
+    // The API is down, or the network is off. The proxy cannot reach port 8000.
+    const offline = new Error(OFFLINE_MESSAGE);
+    offline.status = 0;
+    throw offline;
+  }
+
   if (!res.ok) {
-    let message = res.statusText || `Request failed (${res.status})`;
+    // A 500 from the dev proxy usually means the API process is not running. The
+    // proxy sends plain text, so do not show that raw text to the user.
+    let message = res.status >= 500 ? SERVER_MESSAGE : res.statusText || `Request failed (${res.status})`;
+    let requestId = '';
     try {
       const body = await res.json();
+      requestId = body.request_id || '';
       const detail = body.detail || body.error || body.message;
-      if (detail) message = typeof detail === 'string' ? detail : JSON.stringify(detail);
+      if (detail && res.status < 500) {
+        message = typeof detail === 'string' ? detail : JSON.stringify(detail);
+      }
     } catch (_) {
-      // Body was not JSON; keep the status text.
+      // Body was not JSON; keep the message above.
     }
-    const err = new Error(message);
+    const err = new Error(requestId ? `${message} (request id: ${requestId})` : message);
     err.status = res.status;
     throw err;
   }

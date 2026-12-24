@@ -53,15 +53,23 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
   const deadline = scheme.deadline || scheme.deadline_date;
 
   return (
-    <section className="space-y-11">
+    <section className="space-y-8">
       <div>
-        <button type="button" className="btn-link mb-7" onClick={onBack}>
+        <button
+          type="button"
+          className="btn-ghost mb-7 min-h-[2.3rem] px-4 py-1.5 text-body-sm"
+          onClick={onBack}
+        >
           &larr; {t('detail.back')}
         </button>
 
-        <p className="kicker mb-3">{t('results.last_verified')}: {scheme.last_verified || '—'}</p>
-        <h2 className="font-serif text-4xl leading-[1.05] text-stone-900">{scheme.name}</h2>
-        <p className="mt-4 max-w-2xl border-l-2 border-stone-900 pl-4 font-serif text-lg italic leading-snug text-stone-700">
+        <p className="kicker mb-3">
+          {t('results.last_verified')}: {scheme.last_verified || '—'}
+        </p>
+        <h2 className="font-headline text-headline-lg-mobile font-semibold leading-[1.1] text-light-on-surface md:text-headline-lg">
+          {scheme.name}
+        </h2>
+        <p className="mt-4 max-w-2xl rounded-r-md border-l-4 border-light-primary bg-light-surface-container-low px-4 py-2 text-body-lg italic leading-snug text-light-on-surface-variant">
           {scheme.benefit}
         </p>
 
@@ -69,19 +77,25 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
           <div>
             <h3 className="kicker mb-3">{t('detail.documents')}</h3>
             {documents.length === 0 && (
-              <p className="text-base text-stone-600">{t('detail.no_documents')}</p>
+              <p className="text-body-md text-light-on-surface-variant">
+                {t('detail.no_documents')}
+              </p>
             )}
-            <ul className="border-t border-stone-300">
+            <ul className="overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-low/60">
               {documents.map((doc, i) => (
-                <li key={i} className="border-b border-stone-300">
-                  <label className="flex cursor-pointer items-start gap-3 py-3 leading-snug">
+                <li key={i} className="border-b border-light-outline-variant/70 last:border-0">
+                  <label className="flex cursor-pointer items-start gap-3 px-4 py-3 leading-snug">
                     <input
                       type="checkbox"
-                      className="mt-1 h-4 w-4 accent-stone-900"
+                      className="mt-1 h-4 w-4 rounded accent-[#542275]"
                       checked={!!checked[i]}
                       onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })}
                     />
-                    <span className={checked[i] ? 'text-stone-400 line-through' : ''}>
+                    <span
+                      className={
+                        checked[i] ? 'text-light-on-surface-variant line-through' : ''
+                      }
+                    >
                       {doc.label}
                     </span>
                   </label>
@@ -95,10 +109,10 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
             <ol className="space-y-4">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-4">
-                  <span className="w-7 shrink-0 font-serif text-2xl leading-none text-red-800">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-tint font-mono text-body-sm font-semibold text-on-primary-tint">
                     {i + 1}
                   </span>
-                  <span className="leading-snug text-stone-800">
+                  <span className="text-body-md leading-snug text-light-on-surface">
                     {String(step).replace(/^\s*\d+[.)]\s*/, '')}
                   </span>
                 </li>
@@ -107,28 +121,32 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
           </div>
         </div>
 
-        <dl className="mt-10 grid gap-x-10 gap-y-4 border-t border-stone-300 pt-6 sm:grid-cols-3">
+        <dl className="mt-8 grid gap-4 rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5 sm:grid-cols-3">
           {checklist.where_to_apply != null && (
             <div>
               <dt className="kicker mb-1">{t('detail.where')}</dt>
-              <dd className="leading-snug">{checklist.where_to_apply}</dd>
+              <dd className="text-body-md leading-snug">{checklist.where_to_apply}</dd>
             </div>
           )}
           {checklist.terms_and_conditions != null && (
             <div>
               <dt className="kicker mb-1">{t('detail.terms')}</dt>
-              <dd className="leading-snug">{checklist.terms_and_conditions}</dd>
+              <dd className="text-body-md leading-snug">{checklist.terms_and_conditions}</dd>
             </div>
           )}
           <div>
             <dt className="kicker mb-1">{t('detail.deadline')}</dt>
-            <dd className="leading-snug">{deadline ? deadline : t('detail.no_deadline')}</dd>
+            <dd className="text-body-md leading-snug">
+              {deadline ? deadline : t('detail.no_deadline')}
+            </dd>
           </div>
         </dl>
       </div>
 
-      <div className="border-t border-stone-300 pt-7">
-        <h3 className="mb-5 font-serif text-2xl text-stone-900">{t('detail.track')}</h3>
+      <div className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
+        <h3 className="mb-5 font-headline text-title-lg font-semibold text-light-on-surface">
+          {t('detail.track')}
+        </h3>
         <form className="grid gap-x-8 gap-y-5 sm:grid-cols-2" onSubmit={handleSave}>
           <div>
             <label htmlFor="status" className="kicker mb-1 block">
@@ -177,7 +195,9 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
             </button>
           </div>
         </form>
-        {saveMsg && <p className="mt-4 text-base font-semibold text-emerald-800">{saveMsg}</p>}
+        {saveMsg && (
+          <p className="mt-4 text-body-md font-semibold text-[#0D5325]">{saveMsg}</p>
+        )}
         <p className="mt-6">
           <a className="btn-link" href={icsUrl(userId)}>
             {t('detail.ics')}
@@ -185,23 +205,30 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
         </p>
       </div>
 
-      <div className="border-t border-stone-300 pt-7">
+      <div className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
         <h3 className="kicker mb-3">{t('detail.reminders')}</h3>
         {reminders.length === 0 && (
-          <p className="text-base text-stone-600">{t('detail.no_reminders')}</p>
+          <p className="text-body-md text-light-on-surface-variant">
+            {t('detail.no_reminders')}
+          </p>
         )}
-        <ul className="border-t border-stone-300">
+        <ul className="mt-3 overflow-hidden rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           {reminders.map((r, i) => (
-            <li key={i} className="flex flex-wrap justify-between gap-2 border-b border-stone-300 py-3">
+            <li
+              key={i}
+              className="flex flex-wrap justify-between gap-2 border-b border-light-outline-variant/70 px-4 py-3 text-body-md last:border-0"
+            >
               <span className="leading-snug">{r.message}</span>
-              {r.due_date && <span className="kicker">{r.due_date}</span>}
+              {r.due_date && (
+                <span className="font-mono text-mono-sm text-light-primary">{r.due_date}</span>
+              )}
             </li>
           ))}
         </ul>
       </div>
 
       {error && (
-        <p className="border-l-2 border-red-800 pl-4 font-semibold text-red-800" role="alert">
+        <p className="warning-strip" role="alert">
           {error}
         </p>
       )}

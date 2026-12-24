@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { getScheme, getTracker, icsUrl } from '../api.js';
 
 const STATUS_COLOR = {
-  'Not Started': 'text-stone-500',
-  'Documents Ready': 'text-sky-800',
-  Applied: 'text-indigo-800',
-  'Follow-up Due': 'text-amber-800',
-  Completed: 'text-emerald-800',
+  'Not Started': 'text-light-on-surface-variant',
+  'Documents Ready': 'text-[#3F5C8A]',
+  Applied: 'text-light-primary',
+  'Follow-up Due': 'text-[#92400E]',
+  Completed: 'text-[#0D5325]',
 };
 
 export default function MyApplications({ userId, onBack, t }) {
@@ -49,66 +49,77 @@ export default function MyApplications({ userId, onBack, t }) {
   }, [userId]);
 
   return (
-    <section className="space-y-11">
+    <section className="space-y-8">
       <div>
-        <button type="button" className="btn-link mb-7" onClick={onBack}>
+        <button
+          type="button"
+          className="btn-ghost mb-7 min-h-[2.3rem] px-4 py-1.5 text-body-sm"
+          onClick={onBack}
+        >
           &larr; {t('my.back')}
         </button>
-        <h2 className="font-serif text-3xl leading-tight text-stone-900 sm:text-4xl">
+        <h2 className="font-headline text-headline-lg-mobile font-semibold leading-tight text-light-on-surface md:text-headline-lg">
           {t('my.title')}
         </h2>
 
-        {loading && <p className="mt-5 text-stone-600">{t('my.loading')}</p>}
+        {loading && (
+          <p className="mt-5 text-body-md text-light-on-surface-variant">{t('my.loading')}</p>
+        )}
 
         {!loading && entries.length === 0 && (
-          <p className="mt-5 max-w-xl font-serif text-xl italic leading-snug text-stone-700">
+          <p className="mt-5 max-w-xl text-body-lg italic leading-snug text-light-on-surface-variant">
             {t('my.empty')}
           </p>
         )}
 
-        <ul className="mt-6 border-t-2 border-stone-900">
-          {entries.map((entry, i) => (
-            <li key={entry.scheme_id} className="border-b border-stone-300 py-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <div className="flex items-baseline gap-3">
-                  <span className="font-serif text-sm text-stone-400">
-                    {String(i + 1).padStart(2, '0')}
+        {entries.length > 0 && (
+          <ul className="mt-6 overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-low/60">
+            {entries.map((entry, i) => (
+              <li
+                key={entry.scheme_id}
+                className="border-b border-light-outline-variant/70 px-5 py-4 last:border-0"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-mono text-body-sm font-medium text-light-primary">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <p className="text-title-md font-semibold leading-snug text-light-on-surface">
+                      {names[entry.scheme_id] || entry.scheme_id}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-label-sm font-semibold uppercase tracking-[0.14em] ${
+                      STATUS_COLOR[entry.status] || 'text-light-on-surface-variant'
+                    }`}
+                  >
+                    {entry.status}
                   </span>
-                  <p className="font-serif text-xl leading-snug">
-                    {names[entry.scheme_id] || entry.scheme_id}
-                  </p>
                 </div>
-                <span
-                  className={`text-[0.72rem] font-semibold uppercase tracking-[0.16em] ${
-                    STATUS_COLOR[entry.status] || 'text-stone-600'
-                  }`}
-                >
-                  {entry.status}
-                </span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-base text-stone-600">
-                {entry.application_id && (
-                  <p>
-                    {t('my.application_id')}: {entry.application_id}
-                  </p>
-                )}
-                {entry.applied_on && (
-                  <p>
-                    {t('my.applied_on')}: {entry.applied_on}
-                  </p>
-                )}
-                {entry.updated_at && (
-                  <p>
-                    {t('my.updated')}: {entry.updated_at}
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-body-md text-light-on-surface-variant">
+                  {entry.application_id && (
+                    <p>
+                      {t('my.application_id')}: {entry.application_id}
+                    </p>
+                  )}
+                  {entry.applied_on && (
+                    <p>
+                      {t('my.applied_on')}: {entry.applied_on}
+                    </p>
+                  )}
+                  {entry.updated_at && (
+                    <p>
+                      {t('my.updated')}: {entry.updated_at}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      <div className="border-t border-stone-300 pt-7">
+      <div className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <h3 className="kicker">{t('my.reminders')}</h3>
           <a className="btn-link" href={icsUrl(userId)}>
@@ -116,20 +127,29 @@ export default function MyApplications({ userId, onBack, t }) {
           </a>
         </div>
         {!loading && reminders.length === 0 && (
-          <p className="mt-3 text-base text-stone-600">{t('my.no_reminders')}</p>
+          <p className="mt-3 text-body-md text-light-on-surface-variant">
+            {t('my.no_reminders')}
+          </p>
         )}
-        <ul className="mt-3 border-t border-stone-300">
+        <ul className="mt-3 overflow-hidden rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
           {reminders.map((reminder, i) => (
-            <li key={i} className="flex flex-wrap justify-between gap-2 border-b border-stone-300 py-3">
+            <li
+              key={i}
+              className="flex flex-wrap justify-between gap-2 border-b border-light-outline-variant/70 px-4 py-3 text-body-md last:border-0"
+            >
               <span className="leading-snug">{reminder.message}</span>
-              {reminder.due_date && <span className="kicker">{reminder.due_date}</span>}
+              {reminder.due_date && (
+                <span className="font-mono text-mono-sm text-light-primary">
+                  {reminder.due_date}
+                </span>
+              )}
             </li>
           ))}
         </ul>
       </div>
 
       {error && (
-        <p className="border-l-2 border-red-800 pl-4 font-semibold text-red-800" role="alert">
+        <p className="warning-strip" role="alert">
           {error}
         </p>
       )}

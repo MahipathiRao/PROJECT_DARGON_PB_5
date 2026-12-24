@@ -2,26 +2,31 @@
 import { useState } from 'react';
 
 const VERDICT_STYLE = {
-  likely_eligible: { dot: 'bg-emerald-700', text: 'text-emerald-800' },
-  possibly_eligible: { dot: 'bg-amber-600', text: 'text-amber-800' },
-  needs_verification: { dot: 'bg-amber-600', text: 'text-amber-800' },
-  not_eligible: { dot: 'bg-stone-500', text: 'text-stone-600' },
+  likely_eligible: { dot: 'bg-[#137333]', text: 'text-[#0D5325]' },
+  possibly_eligible: { dot: 'bg-[#B26A00]', text: 'text-[#92400E]' },
+  needs_verification: { dot: 'bg-[#B26A00]', text: 'text-[#92400E]' },
+  not_eligible: { dot: 'bg-light-outline', text: 'text-light-on-surface-variant' },
 };
 
 const REASON_STYLE = {
-  PASS: { key: 'results.met', rule: 'border-emerald-700', text: 'text-emerald-800' },
-  UNVERIFIED: { key: 'results.needs_check', rule: 'border-amber-600', text: 'text-amber-800' },
-  FAIL: { key: 'results.not_met', rule: 'border-red-800', text: 'text-red-800' },
+  PASS: { key: 'results.met', rule: 'border-[#137333]', text: 'text-[#0D5325]' },
+  UNVERIFIED: { key: 'results.needs_check', rule: 'border-[#B26A00]', text: 'text-[#92400E]' },
+  FAIL: { key: 'results.not_met', rule: 'border-light-error', text: 'text-light-error' },
 };
 
 // The source line under a rule: official page, last verified date, and the rule basis.
 function SourceLine({ source, t }) {
   if (!source) return null;
   return (
-    <p className="mt-1 text-[0.78rem] leading-snug text-stone-500">
-      <span className="font-semibold uppercase tracking-[0.12em]">{source.label}</span>{' '}
+    <p className="mt-1 text-body-sm leading-snug text-light-on-surface-variant">
+      <span className="font-semibold uppercase tracking-[0.1em]">{source.label}</span>{' '}
       {source.url ? (
-        <a className="underline" href={source.url} target="_blank" rel="noreferrer">
+        <a
+          className="underline decoration-light-outline"
+          href={source.url}
+          target="_blank"
+          rel="noreferrer"
+        >
           {source.note}
         </a>
       ) : (
@@ -40,43 +45,50 @@ function ResultCard({ scheme, index, onOpenScheme, t }) {
   const unresolved = scheme.unresolved_conditions || [];
 
   return (
-    <article className="rule pt-7">
+    <article className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <div className="flex items-baseline gap-3">
-          <span className="font-serif text-sm text-stone-400">
+          <span className="font-mono text-body-sm font-medium text-light-primary">
             {String(index + 1).padStart(2, '0')}
           </span>
-          <h3 className="font-serif text-2xl leading-tight text-stone-900 sm:text-[1.7rem]">
+          <h3 className="font-headline text-title-lg font-semibold leading-tight text-light-on-surface">
             {scheme.name}
           </h3>
         </div>
         <span
-          className={`inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.16em] ${style.text}`}
+          className={`inline-flex items-center gap-2 text-label-sm font-semibold uppercase tracking-[0.14em] ${style.text}`}
         >
           <span className={`h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
           {scheme.verdict_label || scheme.verdict}
         </span>
       </div>
 
-      <p className="mt-3 font-serif text-lg leading-snug text-stone-700">{scheme.benefit}</p>
+      <p className="mt-3 text-body-lg leading-snug text-light-on-surface-variant">
+        {scheme.benefit}
+      </p>
 
       <ul className="mt-5 space-y-3">
         {reasons.map((r, i) => {
           const reasonStyle = REASON_STYLE[r.result] || {
             key: null,
-            rule: 'border-stone-400',
-            text: 'text-stone-600',
+            rule: 'border-light-outline-variant',
+            text: 'text-light-on-surface-variant',
           };
           return (
-            <li key={i} className={`border-l-2 pl-4 ${reasonStyle.rule}`}>
+            <li
+              key={i}
+              className={`rounded-r-md border-l-4 bg-light-surface-container-lowest py-1.5 pl-4 ${reasonStyle.rule}`}
+            >
               <p
-                className={`text-[0.72rem] font-semibold uppercase tracking-[0.16em] ${reasonStyle.text}`}
+                className={`text-label-sm font-semibold uppercase tracking-[0.14em] ${reasonStyle.text}`}
               >
                 {reasonStyle.key ? t(reasonStyle.key) : r.result}
               </p>
-              <p className="mt-1 leading-snug text-stone-800">{r.text}</p>
+              <p className="mt-1 text-body-md leading-snug text-light-on-surface">{r.text}</p>
               {r.explanation && (
-                <p className="mt-1 leading-snug text-stone-600">{r.explanation}</p>
+                <p className="mt-1 text-body-sm leading-snug text-light-on-surface-variant">
+                  {r.explanation}
+                </p>
               )}
               <SourceLine source={r.source || scheme.source} t={t} />
             </li>
@@ -85,9 +97,11 @@ function ResultCard({ scheme, index, onOpenScheme, t }) {
       </ul>
 
       {unresolved.length > 0 && (
-        <div className="mt-5 border-l-2 border-amber-600 pl-4">
-          <p className="kicker text-amber-800">{t('results.confirm')}</p>
-          <ul className="mt-1 list-disc pl-5 text-stone-700">
+        <div className="mt-5 rounded-md border border-[#F2D59A] bg-warning-container px-4 py-3">
+          <p className="text-label-sm font-semibold uppercase tracking-[0.14em] text-on-warning-container">
+            {t('results.confirm')}
+          </p>
+          <ul className="mt-1 list-disc pl-5 text-body-md text-on-warning-container">
             {unresolved.map((c, i) => (
               <li key={i}>{String(c)}</li>
             ))}
@@ -100,16 +114,11 @@ function ResultCard({ scheme, index, onOpenScheme, t }) {
           {t('results.show')}
         </button>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <span className="kicker">
+          <span className="font-mono text-mono-sm text-light-on-surface-variant">
             {t('results.last_verified')}: {scheme.last_verified || '—'}
           </span>
           {scheme.official_source && (
-            <a
-              className="btn-link"
-              href={scheme.official_source}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="btn-link" href={scheme.official_source} target="_blank" rel="noreferrer">
               {t('results.official_link')}
             </a>
           )}
@@ -126,20 +135,27 @@ export default function Results({ data, language, onOpenScheme, t }) {
 
   return (
     <section>
-      <div className="border-y-2 border-stone-900 py-5">
-        <p className="font-serif text-xl italic leading-snug text-stone-800">{data.disclaimer}</p>
-        {data.selection_note && (
-          <p className="mt-3 text-base leading-snug text-stone-600">{data.selection_note}</p>
-        )}
-        {language && language !== 'en' && (
-          <p className="mt-3 text-base leading-snug text-stone-600">{t('results.english_note')}</p>
-        )}
+      <div className="mb-6 flex items-start gap-3">
+        <span className="pt-1.5 font-mono text-label-md font-medium text-light-primary">03</span>
+        <div>
+          <p className="text-body-lg italic leading-snug text-light-on-surface">
+            {data.disclaimer}
+          </p>
+          {data.selection_note && (
+            <p className="mt-2 text-body-md leading-snug text-light-on-surface-variant">
+              {data.selection_note}
+            </p>
+          )}
+          {language && language !== 'en' && (
+            <p className="mt-2 text-body-md leading-snug text-light-on-surface-variant">
+              {t('results.english_note')}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
-        <p className="kicker text-stone-700">
-          {t('results.match_count').replace('{n}', results.length)}
-        </p>
+        <p className="kicker">{t('results.match_count').replace('{n}', results.length)}</p>
         {notMatching.length > 0 && (
           <button
             type="button"
@@ -153,10 +169,12 @@ export default function Results({ data, language, onOpenScheme, t }) {
       </div>
 
       {results.length === 0 && (
-        <p className="mt-6 font-serif text-xl italic text-stone-700">{t('results.none')}</p>
+        <p className="mt-6 text-body-lg italic text-light-on-surface-variant">
+          {t('results.none')}
+        </p>
       )}
 
-      <div className="mt-2 space-y-9">
+      <div className="mt-4 space-y-5">
         {results.map((scheme, i) => (
           <ResultCard
             key={scheme.scheme_id}
@@ -169,13 +187,18 @@ export default function Results({ data, language, onOpenScheme, t }) {
       </div>
 
       {showNotMatching && notMatching.length > 0 && (
-        <div className="mt-10 border-t-2 border-stone-900 pt-6">
-          <h3 className="mb-4 font-serif text-2xl text-stone-900">{t('results.not_matching')}</h3>
+        <div className="mt-6 rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
+          <h3 className="mb-4 font-headline text-headline-md font-semibold text-light-on-surface">
+            {t('results.not_matching')}
+          </h3>
           <ul className="space-y-4">
             {notMatching.map((s) => (
-              <li key={s.scheme_id} className="border-l-2 border-stone-300 pl-4">
-                <p className="font-semibold">{s.name}</p>
-                <ul className="mt-1 list-disc pl-5 text-base text-stone-600">
+              <li
+                key={s.scheme_id}
+                className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3"
+              >
+                <p className="text-title-md font-semibold text-light-on-surface">{s.name}</p>
+                <ul className="mt-1 list-disc pl-5 text-body-md text-light-on-surface-variant">
                   {(s.reasons || []).map((r, i) => (
                     <li key={i}>{typeof r === 'string' ? r : r.explanation || r.text || ''}</li>
                   ))}

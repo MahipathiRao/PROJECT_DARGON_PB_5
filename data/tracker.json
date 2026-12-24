@@ -14,5 +14,21 @@
     "application_id": "NA",
     "applied_on": "2026-11-22",
     "updated_at": "2026-11-22T17:03:06Z"
+  },
+  {
+    "user_id": "df0d225b-6f24-4f14-be04-43003f59b899",
+    "scheme_id": "post_matric_scholarship_rtf_mtf",
+    "status": "Documents Ready",
+    "application_id": "1234",
+    "applied_on": "2026-12-10",
+    "updated_at": "2026-12-10T09:55:33Z"
+  },
+  {
+    "user_id": "df0d225b-6f24-4f14-be04-43003f59b899",
+    "scheme_id": "ntr_bharosa_other_notified_categories",
+    "status": "Documents Ready",
+    "application_id": "1234",
+    "applied_on": "2026-12-10",
+    "updated_at": "2026-12-10T12:35:02Z"
   }
 ]

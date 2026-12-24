@@ -1,58 +1,301 @@
-/* Global styles: editorial look. Paper background, serif headlines, hairline rules, square buttons. */
+/* Global styles: "civic paper" theme. Warm cream paper, royal purple accents, Fraunces headings. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   html {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   body {
-    background-color: #faf7f2;
-    color: #141414;
-    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  }
-
-  h1,
-  h2,
-  h3 {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-weight: 400;
+    min-height: 100vh;
+    color: #1e1a20;
+    background-color: #f9f7f2;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 
   :focus-visible {
-    outline: 2px solid #a3261c;
-    outline-offset: 3px;
+    outline: 2px solid #542275;
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .kicker {
-    @apply text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-stone-500;
+  /* Ivory paper card with a thin warm border. */
+  .paper-card {
+    @apply rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_20px_50px_-36px_rgba(84,34,117,0.45)];
   }
 
-  .card {
-    @apply border-t border-stone-300 pt-7;
+  .kicker {
+    @apply text-label-sm font-semibold uppercase tracking-[0.14em] text-light-primary;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-[2.9rem] items-center justify-center gap-2 border border-stone-900 bg-stone-900 px-6 py-2 text-[0.8rem] font-semibold uppercase tracking-[0.16em] text-stone-50 transition-colors hover:border-red-800 hover:bg-red-800 disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-transparent disabled:text-stone-400;
+    @apply inline-flex min-h-[2.9rem] items-center justify-center gap-2 rounded-full bg-light-primary px-6 py-2.5 text-label-lg text-light-on-primary shadow-[0_10px_24px_-12px_rgba(84,34,117,0.8)] transition-colors duration-state-change ease-state-change hover:bg-light-primary-container active:translate-y-px disabled:cursor-not-allowed disabled:bg-light-surface-container-highest disabled:text-light-on-surface-variant disabled:shadow-none;
   }
 
   .btn-ghost {
-    @apply inline-flex min-h-[2.9rem] items-center justify-center gap-2 border border-stone-900 bg-transparent px-6 py-2 text-[0.8rem] font-semibold uppercase tracking-[0.16em] text-stone-900 transition-colors hover:bg-stone-900 hover:text-stone-50 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-[2.4rem] items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-2 text-label-lg text-light-primary transition-colors duration-state-change ease-state-change hover:bg-primary-tint hover:text-on-primary-tint active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex min-h-[2.4rem] items-center justify-center gap-2 rounded-full bg-light-error px-5 py-2 text-label-lg text-light-on-error shadow-[0_8px_18px_-12px_rgba(186,26,26,0.8)] transition-colors duration-state-change ease-state-change hover:bg-[#9B1515] disabled:cursor-not-allowed disabled:bg-light-surface-container-highest disabled:text-light-on-surface-variant disabled:shadow-none;
   }
 
   .btn-link {
-    @apply border-b border-stone-400 pb-0.5 text-left text-[0.8rem] font-semibold uppercase tracking-[0.16em] text-stone-700 transition-colors hover:border-red-800 hover:text-red-800;
+    @apply rounded-md text-label-lg font-semibold text-light-primary underline decoration-light-primary/30 decoration-2 underline-offset-4 transition-colors hover:text-on-primary-tint hover:decoration-light-primary;
   }
 
   .field {
-    @apply w-full border-0 border-b-2 border-stone-400 bg-transparent px-0 py-2 text-stone-900 transition-colors focus:border-red-800;
+    @apply w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-4 py-2.5 font-body text-body-md text-light-on-surface transition-colors placeholder:text-light-on-surface-variant/55 focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none;
   }
 
-  .rule {
-    @apply border-t border-stone-300;
+  .chip {
+    @apply inline-flex min-h-[2.3rem] items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-3.5 py-1.5 text-body-sm font-semibold text-light-on-surface transition-colors hover:bg-primary-tint hover:text-on-primary-tint;
+  }
+
+  .pill {
+    @apply inline-flex min-h-[2.4rem] items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 py-1.5 text-label-lg text-light-on-surface transition-colors hover:bg-primary-tint hover:text-on-primary-tint;
+  }
+
+  .pill-active {
+    @apply inline-flex min-h-[2.4rem] items-center justify-center rounded-full border border-light-primary bg-light-primary px-4 py-1.5 text-label-lg text-light-on-primary shadow-[0_8px_18px_-12px_rgba(84,34,117,0.85)];
+  }
+
+  .warning-strip {
+    @apply flex items-start gap-2.5 rounded-md border border-[#F3C9C4] bg-[#FBE7E3] px-4 py-3 text-body-sm font-medium text-[#7A2A22];
+  }
+}
+
+/* Minimal 3D motion: a gentle rise for screens and cards, and a small lift on hover. */
+@keyframes rise-3d {
+  from {
+    opacity: 0;
+    transform: perspective(900px) translateY(14px) rotateX(3deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) translateY(0) rotateX(0deg);
+  }
+}
+
+.enter-3d {
+  animation: rise-3d 420ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.enter-3d-delay {
+  animation-delay: 90ms;
+}
+
+.lift-3d {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.lift-3d:hover {
+  transform: translateY(-3px) rotateX(1.2deg);
+  box-shadow: 0 20px 40px -26px rgba(84, 34, 117, 0.45);
+}
+
+/* Gentle bob for the caret on the disc. */
+@keyframes nudge-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.disc-caret {
+  animation: nudge-down 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-3d,
+  .enter-3d-delay,
+  .disc-caret,
+  .lift-3d:hover {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* Background cursor animation: a soft purple light and a small spark follow the pointer. */
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 680px;
+  height: 680px;
+  margin: -340px 0 0 -340px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(109, 59, 142, 0.18) 0%,
+    rgba(185, 138, 214, 0.1) 38%,
+    transparent 68%
+  );
+  filter: blur(18px);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cursor-glow.is-on {
+  opacity: 1;
+}
+
+.cursor-spark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(84, 34, 117, 0.55),
+    rgba(185, 138, 214, 0.25) 55%,
+    transparent 72%
+  );
+  filter: blur(2px);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cursor-spark.is-on {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-glow,
+  .cursor-spark {
+    display: none;
+  }
+}
+
+/* Panoramic Parliament disc: sweeping champagne arc with the language pills on its rim. */
+.outer-champagne-disc {
+  background: radial-gradient(
+    ellipse at 50% 8%,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(246, 241, 234, 0.9) 26%,
+    rgba(229, 221, 210, 0.94) 58%,
+    #dcd2c4 100%
+  );
+  box-shadow:
+    0 -20px 54px rgba(84, 34, 117, 0.11),
+    0 -6px 20px rgba(76, 68, 79, 0.09),
+    inset 0 2px 6px rgba(255, 255, 255, 0.95);
+  border-color: #c7bcb0;
+}
+
+.inner-arch-border {
+  border-color: #bfb5a7;
+  box-shadow: inset 0 6px 20px rgba(76, 68, 79, 0.08);
+}
+
+/* 3D animation shown while the microphone is on. */
+.voice-stage {
+  position: relative;
+  flex: none;
+  width: 140px;
+  height: 140px;
+  perspective: 620px;
+}
+
+.voice-glow {
+  position: absolute;
+  inset: 24px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(109, 59, 142, 0.55), transparent 66%);
+  filter: blur(10px);
+  animation: voice-glow 1.5s ease-in-out infinite;
+}
+
+.voice-rings {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: voice-rings-spin 7s linear infinite;
+}
+
+.voice-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 9999px;
+  border: 2px solid rgba(84, 34, 117, 0.5);
+  transform-style: preserve-3d;
+}
+
+.voice-ring:nth-child(2) {
+  inset: 16px;
+  border-color: rgba(149, 74, 0, 0.45);
+  transform: rotateX(66deg) rotateY(30deg);
+}
+
+.voice-ring:nth-child(3) {
+  inset: 26px;
+  border-color: rgba(185, 138, 214, 0.65);
+  transform: rotateX(66deg) rotateY(-40deg);
+}
+
+.voice-orb {
+  position: absolute;
+  inset: 44px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f4daff 38%, #b98ad6 72%, #6d3b8e 100%);
+  box-shadow:
+    0 18px 30px -14px rgba(84, 34, 117, 0.9),
+    inset -7px -9px 16px rgba(73, 21, 106, 0.45),
+    inset 7px 9px 18px rgba(255, 255, 255, 0.9);
+  animation: voice-orb-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes voice-rings-spin {
+  from {
+    transform: rotateX(58deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(58deg) rotateY(360deg);
+  }
+}
+
+@keyframes voice-orb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes voice-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-rings,
+  .voice-orb,
+  .voice-glow {
+    animation: none;
   }
 }

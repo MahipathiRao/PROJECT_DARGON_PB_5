@@ -1,8 +1,15 @@
-// Input screen: language choice, free-text or spoken description of the user's situation, and sample profiles.
-// Voice uses the browser Web Speech API. No audio leaves the page through our server.
+// Input card: free text or spoken description of the user's situation, and quick-start samples.
+// Voice uses the browser Web Speech API. The microphone stays on after a pause until the user presses Stop.
 import { useEffect, useRef, useState } from 'react';
 import { analyze } from '../api.js';
-import { LANGUAGES } from '../i18n.js';
+import {
+  ArrowRightIcon,
+  MicIcon,
+  PinIcon,
+  ShieldAlertIcon,
+  StopIcon,
+  UserIcon,
+} from './Icons.jsx';
 
 const SAMPLES = [
   {
@@ -14,6 +21,11 @@ const SAMPLES = [
     labelKey: 'input.sample_te',
     language: 'te',
     text: 'నేను ఆంధ్రప్రదేశ్ లో 17 ఏళ్ల విద్యార్థిని, మా కుటుంబ వార్షిక ఆదాయం 1.8 లక్షలు',
+  },
+  {
+    labelKey: 'input.sample_hi',
+    language: 'hi',
+    text: 'मैं आंध्र प्रदेश में 17 साल का छात्र हूं, 11वीं कक्षा में पढ़ता हूं, हमारी पारिवारिक आय 1.8 लाख रुपये सालाना है',
   },
 ];
 
@@ -31,14 +43,34 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
-  const recognitionRef = useRef(null);
-  const baseTextRef = useRef('');
-  const heardRef = useRef('');
+  const [live, setLive] = useState('');
+
+  const recRef = useRef(null);
+  const restartTimerRef = useRef(null);
+  // True from Start until Stop, even when the browser ends one session on its own.
+  const wantsMicRef = useRef(false);
+  // Text already in the box when the session started.
+  const baseRef = useRef('');
+  // Phrases the browser marked as final during this session.
+  const chunksRef = useRef([]);
+  const langRef = useRef(language);
+
+  useEffect(() => {
+    langRef.current = language;
+  }, [language]);
 
   // Stop the microphone when the screen closes.
   useEffect(() => {
     return () => {
-      if (recognitionRef.current) recognitionRef.current.abort();
+      wantsMicRef.current = false;
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+      if (recRef.current) {
+        try {
+          recRef.current.abort();
+        } catch (_) {
+          /* the object is already closed */
+        }
+      }
     };
   }, []);
 
@@ -63,161 +95,254 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
     runAnalyze(text, language);
   }
 
-  function startListening() {
+  function compose(interimText) {
+    return [baseRef.current, ...chunksRef.current, interimText]
+      .map((part) => (part || '').trim())
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  function resetSession() {
+    baseRef.current = '';
+    chunksRef.current = [];
+    setLive('');
+  }
+
+  function finishSession() {
+    wantsMicRef.current = false;
+    setListening(false);
+    setLive('');
+    const heard = compose('').trim();
+    const base = baseRef.current.trim();
+    setText(heard);
+    resetSession();
+    if (!heard || heard === base) return;
+    runAnalyze(heard, langRef.current);
+  }
+
+  // One microphone session. The browser may end it after a pause; startSession runs again then.
+  function startSession() {
     const Recognition = getRecognition();
     if (!Recognition) {
+      wantsMicRef.current = false;
       onError(t('input.voice_unsupported'));
       return;
     }
 
     const rec = new Recognition();
-    rec.lang = SPEECH_LANG[language] || 'en-IN';
+    rec.lang = SPEECH_LANG[langRef.current] || 'en-IN';
+    rec.continuous = true;
     rec.interimResults = true;
-    rec.continuous = false;
+    rec.maxAlternatives = 1;
 
-    const base = text.trim() ? `${text.trim()} ` : '';
-    baseTextRef.current = base;
-    heardRef.current = base;
-
-    let finalText = '';
     rec.onresult = (event) => {
       let interimText = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
-        if (result.isFinal) finalText += result[0].transcript;
-        else interimText += result[0].transcript;
+        const heard = result[0] ? result[0].transcript : '';
+        if (result.isFinal) chunksRef.current.push(heard);
+        else interimText += heard;
       }
-      const next = `${base}${finalText}${interimText}`;
-      heardRef.current = next;
-      setText(next);
+      setText(compose(interimText));
+      setLive(
+        [...chunksRef.current, interimText]
+          .map((part) => (part || '').trim())
+          .filter(Boolean)
+          .join(' ')
+      );
     };
 
     rec.onerror = (event) => {
-      setListening(false);
-      recognitionRef.current = null;
       const code = event.error;
+      // A pause is normal in a long answer, and abort comes from our own Stop.
+      if (code === 'aborted' || code === 'no-speech') return;
+      wantsMicRef.current = false;
+      setListening(false);
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         onError(t('input.mic_denied'));
-      } else if (code === 'no-speech') {
-        onError(t('input.no_audio'));
       } else if (code === 'network') {
         onError(t('input.voice_network'));
-      } else if (code !== 'aborted') {
+      } else if (code === 'language-not-supported') {
+        onError(t('input.voice_unsupported'));
+      } else {
         onError(t('input.voice_error'));
       }
     };
 
     rec.onend = () => {
-      setListening(false);
-      recognitionRef.current = null;
-      const heard = heardRef.current.trim();
-      // Do not check when nothing new was said.
-      if (!heard || heard === base.trim()) return;
-      runAnalyze(heard, language);
+      recRef.current = null;
+      if (wantsMicRef.current) {
+        // The browser stopped on its own. Listen again so the user can keep talking.
+        restartTimerRef.current = setTimeout(() => {
+          restartTimerRef.current = null;
+          if (wantsMicRef.current && !recRef.current) startSession();
+        }, 250);
+        return;
+      }
+      finishSession();
     };
 
-    recognitionRef.current = rec;
-    setListening(true);
+    recRef.current = rec;
     try {
       rec.start();
     } catch (_) {
-      setListening(false);
-      recognitionRef.current = null;
-      onError(t('input.voice_error'));
+      recRef.current = null;
+      if (wantsMicRef.current) {
+        restartTimerRef.current = setTimeout(() => {
+          restartTimerRef.current = null;
+          if (wantsMicRef.current && !recRef.current) startSession();
+        }, 400);
+      }
     }
   }
 
+  function startListening() {
+    if (wantsMicRef.current) return;
+    resetSession();
+    baseRef.current = text.trim();
+    wantsMicRef.current = true;
+    setLive('');
+    setListening(true);
+    startSession();
+  }
+
   function stopListening() {
-    if (recognitionRef.current) recognitionRef.current.stop();
+    if (!wantsMicRef.current) return;
+    wantsMicRef.current = false;
+    if (restartTimerRef.current) {
+      clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
+    const rec = recRef.current;
+    if (!rec) {
+      finishSession();
+      return;
+    }
+    try {
+      rec.stop();
+    } catch (_) {
+      finishSession();
+    }
   }
 
   return (
     <section>
-      <div className="mb-6 flex items-baseline gap-4">
-        <span className="font-serif text-sm text-red-800">01</span>
-        <h2 className="font-serif text-3xl leading-tight text-stone-900 sm:text-4xl">
-          {t('input.title')}
-        </h2>
-      </div>
-
-      <div className="mb-7">
-        <p className="kicker mb-3">{t('input.language')}</p>
-        <div role="group" aria-label={t('input.language')} className="flex flex-wrap gap-x-6 gap-y-2">
-          {LANGUAGES.map((l) => (
-            <button
-              key={l.value}
-              type="button"
-              aria-pressed={language === l.value}
-              className={`border-b-2 pb-0.5 text-[0.95rem] transition-colors ${
-                language === l.value
-                  ? 'border-red-800 font-semibold text-red-800'
-                  : 'border-transparent text-stone-600 hover:border-stone-400 hover:text-stone-900'
-              }`}
-              onClick={() => onLanguage(l.value)}
-            >
-              {l.label}
-            </button>
-          ))}
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="pt-1.5 font-mono text-label-md font-medium text-light-primary">01</span>
+          <h2 className="font-headline text-headline-lg-mobile font-semibold leading-tight text-light-on-surface md:text-headline-lg">
+            {t('input.title')}
+          </h2>
         </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 text-label-md text-light-on-surface-variant">
+          <PinIcon className="h-3.5 w-3.5" />
+          {t('input.state')}
+        </span>
       </div>
 
-      <label htmlFor="situation" className="kicker mb-2 block">
-        {t('input.tell_us')}
-      </label>
-      <textarea
-        id="situation"
-        className="field mb-5 min-h-[8rem] font-serif text-lg leading-snug"
-        placeholder={t('input.placeholder')}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <p className="kicker mb-2">{t('input.quick_title')}</p>
+      <div className="mb-6 flex flex-wrap gap-2">
+        {SAMPLES.map((s) => (
+          <button
+            key={s.labelKey}
+            type="button"
+            className="chip"
+            onClick={() => {
+              onLanguage(s.language);
+              setText(s.text);
+            }}
+          >
+            <UserIcon className="h-4 w-4" />
+            {t(s.labelKey)}
+          </button>
+        ))}
+      </div>
 
-      <p className="mb-7 border-l-2 border-red-800 pl-4 text-base text-stone-700">
-        {t('input.privacy')}
-      </p>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <label htmlFor="situation" className="kicker">
+          {t('input.tell_us')}
+        </label>
+        {text && !listening && (
+          <button
+            type="button"
+            className="btn-link text-body-sm font-semibold"
+            onClick={() => setText('')}
+          >
+            {t('input.clear')}
+          </button>
+        )}
+      </div>
 
-      <div className="mb-9 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <button type="button" className="btn-primary" onClick={handleCheck} disabled={busy}>
-          {busy ? t('input.checking') : t('input.check')}
-        </button>
+      <div className="relative mb-3">
+        <textarea
+          id="situation"
+          className="field min-h-[11rem] resize-y pb-14 text-body-lg leading-relaxed"
+          placeholder={t('input.placeholder')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={listening}
+        />
         {VOICE_SUPPORTED && (
           <button
             type="button"
-            className={`btn-link ${
-              listening ? 'border-red-800 font-bold text-red-800' : ''
-            }`}
             onClick={listening ? stopListening : startListening}
             disabled={busy}
-            aria-pressed={listening}
+            className={`absolute bottom-3 right-3 min-h-[2.4rem] px-4 py-1.5 ${
+              listening ? 'btn-danger' : 'btn-ghost'
+            }`}
           >
-            {listening ? `● ${t('input.stop')}` : t('input.speak')}
+            {listening ? (
+              <StopIcon className="h-4 w-4" />
+            ) : (
+              <MicIcon className="h-4 w-4" />
+            )}
+            {listening ? t('input.voice_stop') : t('input.speak')}
           </button>
-        )}
-        {listening && (
-          <span className="kicker text-red-800" role="status">
-            {t('input.listening')}
-          </span>
         )}
       </div>
 
-      <div className="border-t border-stone-300 pt-5">
-        <p className="kicker mb-3">{t('input.sample_title')}</p>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {SAMPLES.map((s) => (
-            <button
-              key={s.labelKey}
-              type="button"
-              className="btn-link"
-              onClick={() => {
-                onLanguage(s.language);
-                setText(s.text);
-              }}
-            >
-              {t(s.labelKey)}
-            </button>
-          ))}
+      {VOICE_SUPPORTED && !listening && (
+        <p className="mb-4 text-body-sm leading-snug text-light-on-surface-variant">
+          {t('input.voice_hint')}
+        </p>
+      )}
+
+      {VOICE_SUPPORTED && listening && (
+        <div className="mb-4 flex flex-wrap items-center gap-5 rounded-md border border-light-outline-variant bg-light-surface-container-low p-4">
+          <div className="voice-stage" aria-hidden="true">
+            <div className="voice-glow" />
+            <div className="voice-rings">
+              <span className="voice-ring" />
+              <span className="voice-ring" />
+              <span className="voice-ring" />
+            </div>
+            <div className="voice-orb" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="kicker mb-1" role="status">
+              {t('input.listening')}
+            </p>
+            <p className="text-body-md leading-snug text-light-on-surface-variant">
+              {live || t('input.voice_waiting')}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
+
+      <p className="warning-strip mb-6">
+        <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>{t('input.privacy')}</span>
+      </p>
+
+      <button
+        type="button"
+        className="btn-primary w-full uppercase tracking-[0.06em]"
+        onClick={handleCheck}
+        disabled={busy}
+      >
+        {busy ? t('input.checking') : t('input.check')}
+        {!busy && <ArrowRightIcon className="h-4 w-4" />}
+      </button>
     </section>
   );
 }

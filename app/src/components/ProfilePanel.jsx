@@ -122,20 +122,23 @@ export default function ProfilePanel({
   const p = profile || {};
 
   return (
-    <section className="space-y-11">
+    <section className="space-y-8">
       <div>
-        <div className="mb-6 flex items-baseline gap-4">
-          <span className="font-serif text-sm text-red-800">02</span>
-          <h2 className="font-serif text-3xl leading-tight text-stone-900 sm:text-4xl">
+        <div className="mb-6 flex items-center gap-3">
+          <span className="font-mono text-label-md font-medium text-light-primary">02</span>
+          <h2 className="font-headline text-headline-lg-mobile font-semibold leading-tight text-light-on-surface md:text-headline-lg">
             {t('profile.title')}
           </h2>
         </div>
 
-        <dl className="grid grid-cols-1 gap-x-10 gap-y-4 border-y border-stone-300 py-5 sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-4 rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5 sm:grid-cols-2 lg:grid-cols-3">
           {FIELDS.map((f) => (
-            <div key={f.key} className="flex items-baseline justify-between gap-3 border-b border-stone-200 pb-2">
+            <div
+              key={f.key}
+              className="flex items-baseline justify-between gap-3 border-b border-light-outline-variant/70 pb-2"
+            >
               <dt className="kicker">{fieldLabel(language, f.key)}</dt>
-              <dd className="text-right font-serif text-lg leading-snug text-stone-900">
+              <dd className="text-right text-body-md font-medium leading-snug text-light-on-surface">
                 {displayValue(f, p[f.key], language, t)}
               </dd>
             </div>
@@ -172,29 +175,38 @@ export default function ProfilePanel({
       </div>
 
       {warnings.length > 0 && (
-        <div className="border-l-2 border-red-800 pl-4">
-          <h3 className="kicker text-red-800">{t('profile.note')}</h3>
-          <ul className="mt-2 list-disc pl-5 leading-snug text-stone-700">
-            {warnings.map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
+        <div className="warning-strip">
+          <div>
+            <h3 className="text-label-sm font-semibold uppercase tracking-[0.14em] text-[#7A2A22]">
+              {t('profile.note')}
+            </h3>
+            <ul className="mt-2 list-disc pl-5 leading-snug">
+              {warnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
       {questions.length > 0 && (
-        <div className="border-t border-stone-300 pt-7">
-          <div className="mb-5 flex items-baseline gap-4">
-            <span className="font-serif text-sm text-red-800">03</span>
-            <h2 className="font-serif text-2xl leading-tight text-stone-900 sm:text-3xl">
+        <div className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="font-mono text-label-md font-medium text-light-primary">03</span>
+            <h2 className="font-headline text-title-lg font-semibold leading-tight text-light-on-surface">
               {t('profile.questions')}
             </h2>
           </div>
           <div className="space-y-5">
             {questions.map((q) => (
-              <div key={q.field} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-6">
+              <div
+                key={q.field}
+                className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end sm:gap-6"
+              >
                 <div>
-                  <p className="mb-2 font-serif text-lg leading-snug">{q.question}</p>
+                  <p className="mb-2 text-body-md leading-snug text-light-on-surface">
+                    {q.question}
+                  </p>
                   {q.kind !== 'bool' && (
                     <FieldInput
                       id={`q-${q.field}`}
@@ -219,11 +231,9 @@ export default function ProfilePanel({
                         key={o.l}
                         type="button"
                         aria-pressed={collected[q.field] === o.v}
-                        className={`min-h-[2.6rem] border px-5 py-1.5 text-[0.78rem] font-semibold uppercase tracking-[0.14em] transition-colors ${
-                          collected[q.field] === o.v
-                            ? 'border-stone-900 bg-stone-900 text-stone-50'
-                            : 'border-stone-400 text-stone-700 hover:border-stone-900'
-                        }`}
+                        className={
+                          collected[q.field] === o.v ? 'pill-active' : 'pill'
+                        }
                         onClick={() => setCollected({ ...collected, [q.field]: o.v })}
                       >
                         {o.l}

@@ -11,7 +11,7 @@ from typing import Any
 import yaml
 
 from engine.checklist import build_checklist
-from engine.extract_profile import extract_profile
+from engine.extract_profile import _normalize_digits, extract_profile
 from engine.guardrails import check_wording, mask_sensitive
 from engine.i18n import normalize_language, t, value_label
 from engine.schema import PROFILE_FIELDS, validate_scheme
@@ -79,23 +79,62 @@ KEYWORD_GROUPS = {
             "degree",
             "bsc",
             "education",
+            "విద్యార్థి",
+            "చదువు",
+            "छात्र",
+            "पढ़",
+            "తరగతి",
+            "कक्षा",
         ],
         "categories": ["education"],
     },
     "agriculture": {
-        "words": ["farmer", "farm", "crop", "rythu", "agriculture", "seeds", "land"],
+        "words": [
+            "farmer",
+            "farm",
+            "crop",
+            "rythu",
+            "agriculture",
+            "seeds",
+            "land",
+            "రైతు",
+            "కిసాన",
+            "किसान",
+            "పంట",
+        ],
         "categories": ["agriculture"],
     },
     "pension": {
-        "words": ["pension", "old age", "elderly", "senior", "retired"],
+        "words": [
+            "pension",
+            "old age",
+            "elderly",
+            "senior",
+            "retired",
+            "పెన్షన్",
+            "పింఛన్",
+            "पेंशन",
+            "పదవీ విరమణ",
+        ],
         "categories": ["pension"],
     },
     "health": {
-        "words": ["health", "hospital", "medical", "insurance", "treatment", "sick"],
+        "words": [
+            "health",
+            "hospital",
+            "medical",
+            "insurance",
+            "treatment",
+            "sick",
+            "ఆరోగ్యం",
+            "అసుపత్రి",
+            "स्वास्थ्य",
+            "अस्पताल",
+        ],
         "categories": ["health"],
     },
     "housing": {
-        "words": ["house", "housing", "home", "shelter", "roof"],
+        "words": ["house", "housing", "home", "shelter", "roof", "ఇల్లు", "ఇల్ల", "घर", "मकान"],
         "categories": ["housing"],
     },
     "travel": {
@@ -103,7 +142,19 @@ KEYWORD_GROUPS = {
         "categories": ["livelihood"],
     },
     "women": {
-        "words": ["woman", "women", "mother", "girl", "widow", "mahila"],
+        "words": [
+            "woman",
+            "women",
+            "mother",
+            "girl",
+            "widow",
+            "mahila",
+            "మహిళ",
+            "అమ్మ",
+            "महिला",
+            "स्त्री",
+            "लड़की",
+        ],
         "categories": ["women"],
     },
     "livelihood": {
@@ -529,6 +580,7 @@ def analyze(text, language="en", profile_overrides=None):
     """
     language = normalize_language(language)
     masked, _ = mask_sensitive(text or "")
+    masked = _normalize_digits(masked)
     text_lower = masked.lower()
 
     extracted = extract_profile(text or "", language)

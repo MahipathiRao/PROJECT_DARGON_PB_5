@@ -53,17 +53,22 @@ The rule engine is deterministic. There is no LLM in the matching path, so the s
 ## Run it locally
 
 ```bash
-# 1. Python API
+# 1. Install once
 pip install -r requirements.txt
-uvicorn api.main:app --reload --port 8000
+cd app && npm install && cd ..
 
-# 2. Frontend (second terminal)
-cd app
-npm install
-npm run dev
+# 2. Start the API and the UI together
+python scripts/dev.py
 ```
 
-Open http://localhost:5173. The Vite dev server proxies `/api` to port 8000.
+Open http://localhost:5173. The Vite dev server proxies `/api` to port 8000, so the API must run. If the API is down, the page says the service is not available.
+
+To run the two parts in separate terminals instead:
+
+```bash
+uvicorn api.main:app --reload --port 8000   # terminal 1
+cd app && npm run dev                        # terminal 2
+```
 
 ## Run it with Docker
 
