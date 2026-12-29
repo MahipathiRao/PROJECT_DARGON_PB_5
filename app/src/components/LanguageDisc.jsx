@@ -35,7 +35,6 @@ export default function LanguageDisc({ language, onLanguage, t }) {
   }
 
   function position(index) {
-    // Slot 0 is the far left, centerSlot is under the caret, the last is the far right.
     const slot = (((index - activeIndex + centerSlot) % count) + count) % count;
     const offset = slot - centerSlot;
     const x = offset * SPREAD[view];
@@ -46,7 +45,7 @@ export default function LanguageDisc({ language, onLanguage, t }) {
   return (
     <section
       aria-label={t('start.choose_language')}
-      className="enter-3d relative flex h-[350px] w-full justify-center overflow-hidden md:h-[420px]"
+      className="enter-3d relative flex h-[320px] w-full justify-center overflow-hidden md:h-[380px]"
     >
       {/* Caret that points at the selected language. */}
       <div className="pointer-events-none absolute left-1/2 top-1 z-30 -translate-x-1/2">
@@ -74,7 +73,7 @@ export default function LanguageDisc({ language, onLanguage, t }) {
       <div
         role="radiogroup"
         aria-label={t('start.choose_language')}
-        className="outer-champagne-disc absolute left-1/2 top-8 h-[920px] w-[920px] -translate-x-1/2 select-none overflow-hidden rounded-full border-2 md:h-[1920px] md:w-[1920px]"
+        className="outer-champagne-disc absolute left-1/2 top-7 h-[1000px] w-[1000px] -translate-x-1/2 select-none overflow-hidden rounded-full border-2 md:h-[2200px] md:w-[2200px]"
       >
         {LANGUAGES.map((l, i) => {
           const active = i === activeIndex;
@@ -97,16 +96,21 @@ export default function LanguageDisc({ language, onLanguage, t }) {
           );
         })}
 
-        {/* Inner arch with the Parliament etching. */}
-        <div className="inner-arch-border outer-champagne-disc absolute inset-[76px] overflow-hidden rounded-full border md:inset-[96px]">
-          <TiltImage
-            src="/images/parliament-etching.jpg"
-            className="flex h-[260px] w-full justify-center overflow-hidden md:h-[310px]"
-            frameClassName="flex h-full w-full items-start justify-center"
-            imgClassName="pointer-events-none w-[620px] max-w-none select-none object-cover object-top md:w-[1380px]"
-            maxTilt={4}
-            scale={1.08}
-          />
+      {/* Inner arch with the Parliament etching */}
+        <div className="inner-arch-border outer-champagne-disc absolute inset-[68px] overflow-hidden rounded-full border md:inset-[88px]">
+          <div
+            className="flex h-[240px] w-full items-center justify-center overflow-hidden md:h-[310px]"
+            style={{ transform: 'scale(0.83) translateY(-20px)' }}
+          >
+            <TiltImage
+              src="/images/parliament-etching.jpg"
+              className="flex h-full w-full items-center justify-center"
+              frameClassName="flex h-full w-full items-center justify-center"
+              imgClassName="pointer-events-none h-full w-full select-none object-cover object-center mix-blend-multiply opacity-65 grayscale contrast-110"
+              maxTilt={3}
+              scale={1.0}
+            />
+          </div>
         </div>
       </div>
     </section>

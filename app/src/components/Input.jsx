@@ -1,4 +1,4 @@
-// Input card: free text or spoken description of the user's situation, and quick-start samples.
+// Input card: KZNO-inspired split-stage editorial layout with marquee ribbon and staggered reveals.
 // Voice uses the browser Web Speech API. The microphone stays on after a pause until the user presses Stop.
 import { useEffect, useRef, useState } from 'react';
 import { analyze } from '../api.js';
@@ -29,6 +29,17 @@ const SAMPLES = [
   },
 ];
 
+const MARQUEE_ITEMS = [
+  'EDUCATION',
+  'SCHOLARSHIPS',
+  'FARMING',
+  'HEALTHCARE',
+  'PENSIONS',
+  'HOUSING',
+  'WOMEN WELFARE',
+  'SKILLS',
+];
+
 // Speech recognition language tags.
 const SPEECH_LANG = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN' };
 
@@ -47,11 +58,8 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
 
   const recRef = useRef(null);
   const restartTimerRef = useRef(null);
-  // True from Start until Stop, even when the browser ends one session on its own.
   const wantsMicRef = useRef(false);
-  // Text already in the box when the session started.
   const baseRef = useRef('');
-  // Phrases the browser marked as final during this session.
   const chunksRef = useRef([]);
   const langRef = useRef(language);
 
@@ -59,7 +67,6 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
     langRef.current = language;
   }, [language]);
 
-  // Stop the microphone when the screen closes.
   useEffect(() => {
     return () => {
       wantsMicRef.current = false;
@@ -120,7 +127,6 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
     runAnalyze(heard, langRef.current);
   }
 
-  // One microphone session. The browser may end it after a pause; startSession runs again then.
   function startSession() {
     const Recognition = getRecognition();
     if (!Recognition) {
@@ -154,7 +160,6 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
 
     rec.onerror = (event) => {
       const code = event.error;
-      // A pause is normal in a long answer, and abort comes from our own Stop.
       if (code === 'aborted' || code === 'no-speech') return;
       wantsMicRef.current = false;
       setListening(false);
@@ -172,7 +177,6 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
     rec.onend = () => {
       recRef.current = null;
       if (wantsMicRef.current) {
-        // The browser stopped on its own. Listen again so the user can keep talking.
         restartTimerRef.current = setTimeout(() => {
           restartTimerRef.current = null;
           if (wantsMicRef.current && !recRef.current) startSession();
@@ -227,122 +231,175 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
 
   return (
     <section>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="pt-1.5 font-mono text-label-md font-medium text-light-primary">01</span>
-          <h2 className="font-headline text-headline-lg-mobile font-semibold leading-tight text-light-on-surface md:text-headline-lg">
-            {t('input.title')}
-          </h2>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 text-label-md text-light-on-surface-variant">
-          <PinIcon className="h-3.5 w-3.5" />
-          {t('input.state')}
-        </span>
-      </div>
-
-      <p className="kicker mb-2">{t('input.quick_title')}</p>
-      <div className="mb-6 flex flex-wrap gap-2">
-        {SAMPLES.map((s) => (
-          <button
-            key={s.labelKey}
-            type="button"
-            className="chip"
-            onClick={() => {
-              onLanguage(s.language);
-              setText(s.text);
-            }}
-          >
-            <UserIcon className="h-4 w-4" />
-            {t(s.labelKey)}
-          </button>
-        ))}
-      </div>
-
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <label htmlFor="situation" className="kicker">
-          {t('input.tell_us')}
-        </label>
-        {text && !listening && (
-          <button
-            type="button"
-            className="btn-link text-body-sm font-semibold"
-            onClick={() => setText('')}
-          >
-            {t('input.clear')}
-          </button>
-        )}
-      </div>
-
-      <div className="relative mb-3">
-        <textarea
-          id="situation"
-          className="field min-h-[11rem] resize-y pb-14 text-body-lg leading-relaxed"
-          placeholder={t('input.placeholder')}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          disabled={listening}
-        />
-        {VOICE_SUPPORTED && (
-          <button
-            type="button"
-            onClick={listening ? stopListening : startListening}
-            disabled={busy}
-            className={`absolute bottom-3 right-3 min-h-[2.4rem] px-4 py-1.5 ${
-              listening ? 'btn-danger' : 'btn-ghost'
-            }`}
-          >
-            {listening ? (
-              <StopIcon className="h-4 w-4" />
-            ) : (
-              <MicIcon className="h-4 w-4" />
-            )}
-            {listening ? t('input.voice_stop') : t('input.speak')}
-          </button>
-        )}
-      </div>
-
-      {VOICE_SUPPORTED && !listening && (
-        <p className="mb-4 text-body-sm leading-snug text-light-on-surface-variant">
-          {t('input.voice_hint')}
-        </p>
-      )}
-
-      {VOICE_SUPPORTED && listening && (
-        <div className="mb-4 flex flex-wrap items-center gap-5 rounded-md border border-light-outline-variant bg-light-surface-container-low p-4">
-          <div className="voice-stage" aria-hidden="true">
-            <div className="voice-glow" />
-            <div className="voice-rings">
-              <span className="voice-ring" />
-              <span className="voice-ring" />
-              <span className="voice-ring" />
-            </div>
-            <div className="voice-orb" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="kicker mb-1" role="status">
-              {t('input.listening')}
-            </p>
-            <p className="text-body-md leading-snug text-light-on-surface-variant">
-              {live || t('input.voice_waiting')}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <p className="warning-strip mb-6">
-        <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>{t('input.privacy')}</span>
-      </p>
-
-      <button
-        type="button"
-        className="btn-primary w-full uppercase tracking-[0.06em]"
-        onClick={handleCheck}
-        disabled={busy}
+      {/* 1. Subtle Editorial Marquee Ribbon */}
+      <div
+        className="editorial-enter mb-8 overflow-hidden border-y border-light-outline-variant/60 py-2.5"
+        style={{ animationDelay: '0ms' }}
       >
-        {busy ? t('input.checking') : t('input.check')}
-        {!busy && <ArrowRightIcon className="h-4 w-4" />}
-      </button>
+        <div className="marquee-track flex items-center gap-8 text-[11px] font-medium uppercase tracking-[0.22em] text-light-on-surface-variant/70">
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+            <span key={idx} className="inline-flex shrink-0 items-center gap-8">
+              <span>{item}</span>
+              <span className="h-1 w-1 rounded-full bg-light-primary/40" />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. Split-Stage Editorial Grid */}
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
+        {/* LEFT STAGE: Headline + Status + Quick-start Examples */}
+        <div className="flex flex-col justify-between md:col-span-5">
+          <div>
+            <div
+              className="editorial-enter mb-4 flex items-start gap-3"
+              style={{ animationDelay: '80ms' }}
+            >
+              <span className="pt-1.5 font-mono text-label-md font-medium text-light-primary">
+                01
+              </span>
+              <h2 className="font-headline text-headline-lg-mobile font-semibold leading-tight text-light-on-surface md:text-headline-lg">
+                {t('input.title')}
+              </h2>
+            </div>
+
+            <div
+              className="editorial-enter mb-5 flex items-center gap-2"
+              style={{ animationDelay: '140ms' }}
+            >
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-3 py-1.5 text-label-md text-light-on-surface-variant">
+                <PinIcon className="h-3.5 w-3.5" />
+                {t('input.state')}
+              </span>
+            </div>
+
+            <div
+              className="hairline-draw mb-6 h-px w-full bg-light-outline-variant"
+              style={{ animationDelay: '180ms' }}
+            />
+
+            <div
+              className="editorial-enter"
+              style={{ animationDelay: '220ms' }}
+            >
+              <p className="kicker mb-3">{t('input.quick_title')}</p>
+              <div className="flex flex-col gap-2">
+                {SAMPLES.map((s) => (
+                  <button
+                    key={s.labelKey}
+                    type="button"
+                    className="chip justify-start text-left transition-all duration-200 hover:translate-x-1 hover:border-light-primary/50"
+                    onClick={() => {
+                      onLanguage(s.language);
+                      setText(s.text);
+                    }}
+                  >
+                    <UserIcon className="h-4 w-4 shrink-0" />
+                    <span>{t(s.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT STAGE: Clean Input Canvas + Voice + Submit */}
+        <div
+          className="editorial-enter flex flex-col md:col-span-7"
+          style={{ animationDelay: '260ms' }}
+        >
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <label htmlFor="situation" className="kicker">
+              {t('input.tell_us')}
+            </label>
+            {text && !listening && (
+              <button
+                type="button"
+                className="btn-link text-body-sm font-semibold"
+                onClick={() => setText('')}
+              >
+                {t('input.clear')}
+              </button>
+            )}
+          </div>
+
+          <div className="relative mb-3">
+            <textarea
+              id="situation"
+              className="field min-h-[12.5rem] resize-y border-light-outline-variant/80 pb-14 text-body-lg leading-relaxed transition-colors focus:border-light-primary"
+              placeholder={t('input.placeholder')}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={listening}
+            />
+            {VOICE_SUPPORTED && (
+              <button
+                type="button"
+                onClick={listening ? stopListening : startListening}
+                disabled={busy}
+                className={`absolute bottom-3 right-3 min-h-[2.4rem] px-4 py-1.5 ${
+                  listening ? 'btn-danger' : 'btn-ghost'
+                }`}
+              >
+                {listening ? (
+                  <StopIcon className="h-4 w-4" />
+                ) : (
+                  <MicIcon className="h-4 w-4" />
+                )}
+                {listening ? t('input.voice_stop') : t('input.speak')}
+              </button>
+            )}
+          </div>
+
+          {VOICE_SUPPORTED && !listening && (
+            <p className="mb-4 text-body-sm leading-snug text-light-on-surface-variant">
+              {t('input.voice_hint')}
+            </p>
+          )}
+
+          {VOICE_SUPPORTED && listening && (
+            <div className="editorial-enter mb-4 flex flex-wrap items-center gap-5 rounded-md border border-light-outline-variant bg-light-surface-container-low p-4">
+              <div className="voice-stage" aria-hidden="true">
+                <div className="voice-glow" />
+                <div className="voice-rings">
+                  <span className="voice-ring" />
+                  <span className="voice-ring" />
+                  <span className="voice-ring" />
+                </div>
+                <div className="voice-orb" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="kicker mb-1" role="status">
+                  {t('input.listening')}
+                </p>
+                <p className="text-body-md leading-snug text-light-on-surface-variant">
+                  {live || t('input.voice_waiting')}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div
+            className="hairline-draw mb-5 h-px w-full bg-light-outline-variant/60"
+            style={{ animationDelay: '340ms' }}
+          />
+
+          <p className="warning-strip mb-6">
+            <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{t('input.privacy')}</span>
+          </p>
+
+          <button
+            type="button"
+            className="btn-primary w-full uppercase tracking-[0.06em] transition-transform active:scale-[0.99]"
+            onClick={handleCheck}
+            disabled={busy}
+          >
+            {busy ? t('input.checking') : t('input.check')}
+            {!busy && <ArrowRightIcon className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
