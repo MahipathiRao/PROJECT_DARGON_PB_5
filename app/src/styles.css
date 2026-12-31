@@ -316,9 +316,9 @@
 }
 
 /* Clean, calm editorial background for Pages 2 & 3 */
-.bg-editorial {
+/* .bg-editorial {
   background-color: #faf8f5;
-}
+} */
 
 /* Smooth horizontal hairline draw animation (clearly visible) */
 @keyframes drawLine {
@@ -403,6 +403,12 @@
 /* Clean, calm editorial background for Pages 2 & 3 */
 .bg-editorial {
   background-color: #faf8f5;
+  background-image:
+    radial-gradient(circle at 6% 14%, rgba(255, 153, 51, 0.06) 0%, transparent 36%),
+    radial-gradient(circle at 94% 84%, rgba(19, 115, 51, 0.06) 0%, transparent 36%),
+    radial-gradient(rgba(84, 34, 117, 0.065) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
 }
 
 /* 1. Hairline Divider Left-to-Right Draw */
@@ -572,4 +578,219 @@ select:focus {
 button:hover {
   transform: translateY(-1px);
   transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+
+/* ==========================================
+   GOVERNMENT THEMATIC ANIMATIONS & EFFECTS 
+   ========================================== */
+
+/* 1. Ashoka Chakra & Radar Scan Keyframes */
+@keyframes chakra-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes radar-pulse {
+  0% { transform: scale(0.85); opacity: 0.8; }
+  50% { transform: scale(1.1); opacity: 0.3; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+.chakra-spinner {
+  animation: chakra-rotate 12s linear infinite;
+}
+
+.radar-ring {
+  position: absolute;
+  border: 1px solid rgba(13, 73, 130, 0.25);
+  border-radius: 50%;
+  animation: radar-pulse 2.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+.radar-ring:nth-child(2) { animation-delay: 0.8s; }
+.radar-ring:nth-child(3) { animation-delay: 1.6s; }
+
+/* 2. Tricolor Progress Ribbon Animation */
+@keyframes tricolor-sweep {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+.tricolor-bar {
+  background: linear-gradient(90deg, #FF9933 0%, #FFFFFF 50%, #137333 100%);
+  background-size: 200% 100%;
+  animation: tricolor-sweep 3s ease-in-out infinite alternate;
+}
+
+/* 3. Staggered Entrance for Cards (Slide-up & Fade-in) */
+@keyframes card-entrance {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.scheme-card-animated {
+  opacity: 0;
+  animation: card-entrance 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+/* 4. Booklet Unfold / Accordion Expand Animation */
+.booklet-container {
+  overflow: hidden;
+  transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1), 
+              padding 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.4s ease;
+  transform-origin: top;
+  border-left: 3px solid #137333;
+  background: #fbfdfa;
+}
+
+/* 5. Fountain Pen Ink-Line Draw Hover Effect */
+.ink-link {
+  position: relative;
+  color: #0b3d6a;
+  text-decoration: none;
+}
+.ink-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0;
+  height: 2px;
+  background: #137333;
+  transition: width 0.35s cubic-bezier(0.65, 0.05, 0.36, 1);
+}
+.ink-link:hover::after {
+  width: 100%;
+}
+
+/* ===== Ambient Backdrop (1 & 3 combo, no circles) ===== */
+/* ===== Continuous AP Watercolor + Soft Water Flow & Live Animations ===== */
+.ap-bg-kenburns {
+  animation: apBreathe 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes apBreathe {
+  0%   { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.03) translate3d(0, -4px, 0); }
+}
+
+/* Soft Realistic Water Flow */
+.ap-water-surface {
+  mix-blend-mode: soft-light;
+}
+
+.ap-ripple-band-1 {
+  animation: gentleRippleDown 9s ease-in-out infinite;
+}
+
+.ap-ripple-band-2 {
+  animation: gentleRippleDown 11s ease-in-out infinite 2.5s;
+}
+
+.ap-ripple-band-3 {
+  animation: gentleRippleDown 10s ease-in-out infinite 5s;
+}
+
+@keyframes gentleRippleDown {
+  0%   { transform: translateY(-28px) scaleX(0.98); opacity: 0; }
+  35%  { opacity: 0.7; }
+  65%  { opacity: 0.6; }
+  100% { transform: translateY(42px) scaleX(1.03); opacity: 0; }
+}
+
+.ap-water-caustic {
+  position: absolute;
+  inset: -20%;
+  background: repeating-linear-gradient(
+    165deg,
+    transparent 0px,
+    rgba(255, 255, 255, 0.08) 28px,
+    transparent 56px
+  );
+  filter: blur(4px);
+  mix-blend-mode: overlay;
+  animation: causticDrift 12s linear infinite;
+}
+
+@keyframes causticDrift {
+  0%   { transform: translate3d(0, -40px, 0); }
+  100% { transform: translate3d(-24px, 40px, 0); }
+}
+
+/* Drifting Mist over Left Araku Hills */
+.ap-mist {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0) 72%);
+  animation: mistDrift 15s ease-in-out infinite alternate;
+}
+
+@keyframes mistDrift {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0.35; }
+  100% { transform: translate3d(65px, -12px, 0); opacity: 0.8; }
+}
+
+/* Flying Birds */
+.bird-track {
+  position: absolute;
+  left: -60px;
+  will-change: transform;
+}
+
+.bird-track-1 { top: 14%; animation: flyAcross 21s linear infinite; }
+.bird-track-2 { top: 19%; animation: flyAcross 26s linear infinite 4s; }
+.bird-track-3 { top: 11%; animation: flyAcross 24s linear infinite 10s; }
+
+.bird-wing {
+  animation: flap 0.65s ease-in-out infinite alternate;
+  transform-origin: center;
+}
+
+@keyframes flyAcross {
+  0%   { transform: translate3d(0, 0, 0); }
+  25%  { transform: translate3d(28vw, -12px, 0); }
+  50%  { transform: translate3d(56vw, 6px, 0); }
+  75%  { transform: translate3d(84vw, -8px, 0); }
+  100% { transform: translate3d(112vw, 0, 0); }
+}
+
+@keyframes flap {
+  0%   { transform: scaleY(1) translateY(0); }
+  100% { transform: scaleY(0.5) translateY(2px); }
+}
+
+/* Golden Sunlight Sparkles */
+.ap-sparkle {
+  position: absolute;
+  height: 6px;
+  width: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #FEF08A 0%, #F59E0B 40%, rgba(245, 158, 11, 0) 75%);
+  box-shadow: 0 0 8px rgba(254, 240, 138, 0.8);
+  animation: sparkleFloat 4.5s ease-in-out infinite;
+}
+
+@keyframes sparkleFloat {
+  0%, 100% { transform: translateY(0) scale(0.6); opacity: 0.15; }
+  50%      { transform: translateY(-18px) scale(1.3); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-bg-kenburns,
+  .ap-ripple-band-1,
+  .ap-ripple-band-2,
+  .ap-ripple-band-3,
+  .ap-water-caustic,
+  .ap-mist,
+  .bird-track,
+  .bird-wing,
+  .ap-sparkle {
+    animation: none;
+  }
 }

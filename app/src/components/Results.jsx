@@ -1,4 +1,4 @@
-// Results: Full-width responsive Blocks Grid with smooth accordion details.
+// Results: Full-width responsive Blocks Grid with staggered entrance & booklet unfold.
 import { useState } from 'react';
 import { getSchemeText } from '../schemeTranslations';
 
@@ -38,7 +38,7 @@ function SourceLine({ source, t }) {
       <span className="font-semibold uppercase tracking-[0.1em]">{source.label}</span>{' '}
       {source.url ? (
         <a
-          className="underline decoration-light-outline hover:text-light-primary"
+          className="ink-link font-medium"
           href={source.url}
           target="_blank"
           rel="noreferrer"
@@ -62,7 +62,13 @@ function ResultBlock({ scheme, language, index, expanded, onToggle, onOpenScheme
   const schemeText = getSchemeText(scheme, language);
 
   return (
-    <article className="editorial-enter result-card-live paper-stack flex flex-col justify-between rounded-2xl border border-light-outline-variant/80 bg-white p-6 shadow-sm">
+    <article
+      className="scheme-card-animated result-card-live paper-stack relative flex flex-col justify-between overflow-hidden rounded-2xl border border-light-outline-variant/80 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md"
+      style={{ animationDelay: `${index * 80}ms` }}
+    >
+      {/* Top thin tricolor hairline */}
+      <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-[#FF9933] via-white to-[#137333]" />
+
       <div>
         {/* Top Row: Index Number + Verdict Pill */}
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -86,16 +92,24 @@ function ResultBlock({ scheme, language, index, expanded, onToggle, onOpenScheme
         </p>
       </div>
 
-      {/* Expandable Reasons Accordion */}
+      {/* Expandable Reasons Booklet / Dossier */}
       <div className="mt-5">
         <div className="flex items-center justify-between gap-3 border-t border-light-outline-variant/60 pt-4">
           <button
             type="button"
             onClick={onToggle}
-            className="text-body-sm font-semibold text-light-primary transition-colors hover:underline"
+            className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-light-primary transition-colors hover:opacity-80"
             aria-expanded={expanded}
           >
-            {expanded ? `${t('results.hide_checks')} ↑` : `${t('results.why')} ↓`}
+            <span>{expanded ? t('results.hide_checks') : t('results.why')}</span>
+            <span
+              className={`inline-block transition-transform duration-300 ${
+                expanded ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            >
+              ↓
+            </span>
           </button>
           <button
             type="button"
@@ -106,65 +120,72 @@ function ResultBlock({ scheme, language, index, expanded, onToggle, onOpenScheme
           </button>
         </div>
 
-        <div className="accordion-body" data-open={expanded}>
-          <div className="accordion-inner">
-            <ul className="mt-4 space-y-2.5">
-              {reasons.map((r, i) => {
-                const reasonStyle = REASON_STYLE[r.result] || {
-                  key: null,
-                  rule: 'border-light-outline-variant',
-                  text: 'text-light-on-surface-variant',
-                };
-                return (
-                  <li
-                    key={i}
-                    className={`rounded-r-md border-l-2 bg-[#FAF8F5] py-2 pl-3 pr-2.5 ${reasonStyle.rule}`}
-                  >
-                    <p
-                      className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${reasonStyle.text}`}
-                    >
-                      {reasonStyle.key ? t(reasonStyle.key) : r.result}
-                    </p>
-                    <p className="mt-0.5 text-body-sm leading-snug text-light-on-surface">{r.text}</p>
-                    {r.explanation && (
-                      <p className="mt-0.5 text-xs leading-snug text-light-on-surface-variant">
-                        {r.explanation}
-                      </p>
-                    )}
-                    <SourceLine source={r.source || scheme.source} t={t} />
-                  </li>
-                );
-              })}
-            </ul>
-
-            {unresolved.length > 0 && (
-              <div className="mt-4 rounded-md border border-[#F2D59A] bg-warning-container/80 px-3 py-2.5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-on-warning-container">
-                  {t('results.confirm')}
-                </p>
-                <ul className="mt-1 list-disc pl-4 text-body-sm text-on-warning-container">
-                  {unresolved.map((c, i) => (
-                    <li key={i}>{String(c)}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-light-on-surface-variant">
-              <span className="font-mono">
-                {t('results.last_verified')}: {scheme.last_verified || '—'}
-              </span>
-              {scheme.official_source && (
-                <a
-                  className="btn-link text-xs"
-                  href={scheme.official_source}
-                  target="_blank"
-                  rel="noreferrer"
+        {/* Booklet Unfold Panel */}
+        <div
+          className="booklet-container mt-3 rounded-r-lg"
+          style={{
+            maxHeight: expanded ? '900px' : '0px',
+            padding: expanded ? '14px 16px' : '0px 16px',
+            opacity: expanded ? 1 : 0,
+            borderLeftWidth: expanded ? '3px' : '0px',
+          }}
+        >
+          <ul className="space-y-2.5">
+            {reasons.map((r, i) => {
+              const reasonStyle = REASON_STYLE[r.result] || {
+                key: null,
+                rule: 'border-light-outline-variant',
+                text: 'text-light-on-surface-variant',
+              };
+              return (
+                <li
+                  key={i}
+                  className={`rounded-r-md border-l-2 bg-white py-2 pl-3 pr-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${reasonStyle.rule}`}
                 >
-                  {t('results.official_link')}
-                </a>
-              )}
+                  <p
+                    className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${reasonStyle.text}`}
+                  >
+                    {reasonStyle.key ? t(reasonStyle.key) : r.result}
+                  </p>
+                  <p className="mt-0.5 text-body-sm leading-snug text-light-on-surface">{r.text}</p>
+                  {r.explanation && (
+                    <p className="mt-0.5 text-xs leading-snug text-light-on-surface-variant">
+                      {r.explanation}
+                    </p>
+                  )}
+                  <SourceLine source={r.source || scheme.source} t={t} />
+                </li>
+              );
+            })}
+          </ul>
+
+          {unresolved.length > 0 && (
+            <div className="mt-4 rounded-md border border-[#F2D59A] bg-warning-container/80 px-3 py-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-on-warning-container">
+                {t('results.confirm')}
+              </p>
+              <ul className="mt-1 list-disc pl-4 text-body-sm text-on-warning-container">
+                {unresolved.map((c, i) => (
+                  <li key={i}>{String(c)}</li>
+                ))}
+              </ul>
             </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-3 text-xs text-light-on-surface-variant">
+            <span className="font-mono">
+              {t('results.last_verified')}: {scheme.last_verified || '—'}
+            </span>
+            {scheme.official_source && (
+              <a
+                className="ink-link text-xs font-semibold"
+                href={scheme.official_source}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('results.official_link')} ↗
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -252,7 +273,8 @@ export default function Results({ data, language, onOpenScheme, t }) {
               return (
                 <div
                   key={s.scheme_id}
-                  className="rounded-xl border border-light-outline-variant/70 bg-white/70 p-4"
+                  className="scheme-card-animated rounded-xl border border-light-outline-variant/70 bg-white/70 p-4"
+                  style={{ animationDelay: `${i * 50}ms` }}
                 >
                   <div className="flex items-baseline gap-2.5">
                     <span className="font-mono text-body-sm text-light-on-surface-variant/70">
