@@ -59,5 +59,9 @@
   "question.gender": "మీరు మహిళా?",
   "question.has_bank_account": "మీకు బ్యాంక్ ఖాతా ఉందా?",
   "question.has_ration_card": "మీకు రేషన్ కార్డు ఉందా?",
-  "question.has_disability": "మీకు వికలాంగత ధృవపత్రం ఉందా?"
+  "question.has_disability": "మీకు వికలాంగత ధృవపత్రం ఉందా?",
+  "eligibility_source.dataset": "డేటాసెట్ అర్హత నియమాలు",
+  "eligibility_source.dataset_curated": "డేటాసెట్ అర్హత నియమాలు; సమీక్షించిన నియమాలు",
+  "reminder.deadline": "{name} చివరి తేదీ: {date}",
+  "reminder.followup": "{name} దరఖాస్తును అనుసరించండి (దరఖాస్తు తేదీ: {date})"
 }

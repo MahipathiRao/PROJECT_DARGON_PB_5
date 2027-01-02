@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from api.logging_config import setup_logging  # noqa: E402
 from api.meta import build_meta  # noqa: E402
 from config import OUTDATED_REPORTS_PATH  # noqa: E402
+from engine.i18n import localize_scheme  # noqa: E402
 from engine.match import analyze, apply_answers, load_schemes  # noqa: E402
 from reminders.reminders import (  # noqa: E402
     compute_reminders,
@@ -160,10 +161,10 @@ def answers(req: AnswersRequest):
 
 
 @app.get("/api/schemes/{scheme_id}")
-def get_scheme(scheme_id: str):
+def get_scheme(scheme_id: str, language: str = "en"):
     for scheme in load_schemes():
         if scheme.get("scheme_id") == scheme_id:
-            return scheme
+            return localize_scheme(scheme, language)
     raise HTTPException(status_code=404, detail=f"unknown scheme_id: {scheme_id}")
 
 
@@ -176,20 +177,20 @@ def tracker_save(entry: TrackerEntry):
 
 
 @app.get("/api/tracker/{user_id}")
-def tracker_get(user_id: str):
+def tracker_get(user_id: str, language: str = "en"):
     try:
         return {
             "entries": get_entries(user_id),
-            "reminders": compute_reminders(user_id),
+            "reminders": compute_reminders(user_id, language=language),
         }
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/reminders/ics")
-def reminders_ics(user_id: str):
+def reminders_ics(user_id: str, language: str = "en"):
     try:
-        content = make_ics(user_id)
+        content = make_ics(user_id, language=language)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(

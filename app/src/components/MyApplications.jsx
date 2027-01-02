@@ -1,6 +1,7 @@
 // Dashboard: lists every tracked application with its status, dates and reminders.
 import { useEffect, useState } from 'react';
 import { getScheme, getTracker, icsUrl } from '../api.js';
+import { statusLabel } from '../i18n.js';
 
 const STATUS_COLOR = {
   'Not Started': 'text-light-on-surface-variant',
@@ -10,7 +11,7 @@ const STATUS_COLOR = {
   Completed: 'text-[#0D5325]',
 };
 
-export default function MyApplications({ userId, onBack, t }) {
+export default function MyApplications({ userId, language, onBack, t }) {
   const [entries, setEntries] = useState([]);
   const [reminders, setReminders] = useState([]);
   const [names, setNames] = useState({});
@@ -19,13 +20,13 @@ export default function MyApplications({ userId, onBack, t }) {
 
   useEffect(() => {
     let cancelled = false;
-    getTracker(userId)
+    getTracker(userId, language)
       .then(async (res) => {
         const list = res.entries || [];
         const pairs = await Promise.all(
           list.map(async (entry) => {
             try {
-              const scheme = await getScheme(entry.scheme_id);
+              const scheme = await getScheme(entry.scheme_id, language);
               return [entry.scheme_id, scheme.name || entry.scheme_id];
             } catch (_) {
               return [entry.scheme_id, entry.scheme_id];
@@ -46,7 +47,7 @@ export default function MyApplications({ userId, onBack, t }) {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, language]);
 
   return (
     <section className="space-y-8">
@@ -93,7 +94,7 @@ export default function MyApplications({ userId, onBack, t }) {
                       STATUS_COLOR[entry.status] || 'text-light-on-surface-variant'
                     }`}
                   >
-                    {entry.status}
+                    {statusLabel(language, entry.status)}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-body-md text-light-on-surface-variant">
@@ -122,7 +123,7 @@ export default function MyApplications({ userId, onBack, t }) {
       <div className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <h3 className="kicker">{t('my.reminders')}</h3>
-          <a className="btn-link" href={icsUrl(userId)}>
+          <a className="btn-link" href={icsUrl(userId, language)}>
             {t('my.ics')}
           </a>
         </div>

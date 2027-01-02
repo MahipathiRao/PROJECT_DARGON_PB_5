@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from config import TRACKER_PATH  # noqa: E402
+from engine.i18n import localize_scheme, t  # noqa: E402
 from engine.match import load_schemes  # noqa: E402
 
 ALLOWED_STATUSES = ["Not Started", "Documents Ready", "Applied", "Follow-up Due", "Completed"]
@@ -132,7 +133,7 @@ def get_entries(user_id: str) -> list:
     return [e for e in load_tracker() if e.get("user_id") == user_id]
 
 
-def compute_reminders(user_id: str, today=None) -> list:
+def compute_reminders(user_id: str, today=None, language: str = "en") -> list:
     """Build deadline and follow-up reminders for one user."""
     _validate_user_id(user_id)
     today_d = _resolve_today(today)
@@ -147,7 +148,8 @@ def compute_reminders(user_id: str, today=None) -> list:
     reminders = []
     for scheme in load_schemes():
         sid = scheme.get("scheme_id")
-        name = str(scheme.get("name") or sid)
+        localized = localize_scheme(scheme, language)
+        name = str(localized.get("name") or sid)
         status = status_by_scheme.get(sid)
 
         deadline = _coerce_date(scheme.get("deadline_date"))
@@ -156,7 +158,12 @@ def compute_reminders(user_id: str, today=None) -> list:
                 {
                     "scheme_id": sid,
                     "name": name,
-                    "message": f"Deadline {deadline.isoformat()} for {name}",
+                    "message": t(
+                        "reminder.deadline",
+                        language,
+                        date=deadline.isoformat(),
+                        name=name,
+                    ),
                     "due_date": deadline.isoformat(),
                 }
             )
@@ -169,7 +176,12 @@ def compute_reminders(user_id: str, today=None) -> list:
                     {
                         "scheme_id": sid,
                         "name": name,
-                        "message": f"Follow up on {name} (applied on {applied_on.isoformat()})",
+                        "message": t(
+                            "reminder.followup",
+                            language,
+                            name=name,
+                            date=applied_on.isoformat(),
+                        ),
                         "due_date": due.isoformat(),
                     }
                 )
@@ -188,14 +200,14 @@ def _escape_text(text: str) -> str:
     )
 
 
-def make_ics(user_id: str, today=None) -> str:
+def make_ics(user_id: str, today=None, language: str = "en") -> str:
     """Return an RFC 5545 calendar with one all-day event per reminder."""
     _validate_user_id(user_id)
     today_d = _resolve_today(today)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:{PRODID}", "CALSCALE:GREGORIAN"]
-    for reminder in compute_reminders(user_id, today=today_d):
+    for reminder in compute_reminders(user_id, today=today_d, language=language):
         due = datetime.strptime(reminder["due_date"], "%Y-%m-%d").date()
         start = due.strftime("%Y%m%d")
         end = (due + timedelta(days=1)).strftime("%Y%m%d")

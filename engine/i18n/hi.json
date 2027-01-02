@@ -59,5 +59,9 @@
   "question.gender": "क्या आप महिला हैं?",
   "question.has_bank_account": "क्या आपके पास बैंक खाता है?",
   "question.has_ration_card": "क्या आपके पास राशन कार्ड है?",
-  "question.has_disability": "क्या आपके पास विकलांगता प्रमाण पत्र है?"
+  "question.has_disability": "क्या आपके पास विकलांगता प्रमाण पत्र है?",
+  "eligibility_source.dataset": "डेटासेट पात्रता नियम",
+  "eligibility_source.dataset_curated": "डेटासेट पात्रता नियम; समीक्षा किए गए नियम",
+  "reminder.deadline": "{name} की अंतिम तिथि: {date}",
+  "reminder.followup": "{name} पर अनुवर्ती कार्रवाई करें (आवेदन तिथि: {date})"
 }

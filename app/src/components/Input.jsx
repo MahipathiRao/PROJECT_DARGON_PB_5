@@ -30,14 +30,14 @@ const SAMPLES = [
 ];
 
 const MARQUEE_ITEMS = [
-  'EDUCATION',
-  'SCHOLARSHIPS',
-  'FARMING',
-  'HEALTHCARE',
-  'PENSIONS',
-  'HOUSING',
-  'WOMEN WELFARE',
-  'SKILLS',
+  'marquee.education',
+  'marquee.scholarships',
+  'marquee.farming',
+  'marquee.healthcare',
+  'marquee.pensions',
+  'marquee.housing',
+  'marquee.women',
+  'marquee.skills',
 ];
 
 // Speech recognition language tags.
@@ -50,7 +50,7 @@ function getRecognition() {
 
 const VOICE_SUPPORTED = getRecognition() !== null;
 
-export default function Input({ language, onLanguage, onResult, onError, t }) {
+export default function Input({ language, onLanguage, onScanStart, onResult, onError, t }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
@@ -83,6 +83,7 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
 
   async function runAnalyze(value, lang) {
     setBusy(true);
+    if (onScanStart) onScanStart();
     try {
       const res = await analyze(value, lang);
       onResult(res);
@@ -239,7 +240,7 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
         <div className="marquee-track flex items-center gap-8 text-[11px] font-medium uppercase tracking-[0.22em] text-light-on-surface-variant/70">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
             <span key={idx} className="inline-flex shrink-0 items-center gap-8">
-              <span>{item}</span>
+              <span>{t(item)}</span>
               <span className="h-1 w-1 rounded-full bg-light-primary/40" />
             </span>
           ))}
@@ -354,6 +355,12 @@ export default function Input({ language, onLanguage, onResult, onError, t }) {
           {VOICE_SUPPORTED && !listening && (
             <p className="mb-4 text-body-sm leading-snug text-light-on-surface-variant">
               {t('input.voice_hint')}
+            </p>
+          )}
+
+          {!listening && (
+            <p className="mb-4 text-body-sm leading-snug text-light-on-surface-variant">
+              {t('input.helper')}
             </p>
           )}
 

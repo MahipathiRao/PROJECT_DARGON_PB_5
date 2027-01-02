@@ -1,6 +1,6 @@
 // Root component: owns the screen state (start -> input -> scanning -> results -> detail),
 // the language, the latest analysis, and the anonymous user id.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Input from './components/Input.jsx';
 import ProfilePanel from './components/ProfilePanel.jsx';
 import Results from './components/Results.jsx';
@@ -11,74 +11,49 @@ import ErrorBanner from './components/ErrorBanner.jsx';
 import LanguageDisc from './components/LanguageDisc.jsx';
 import CursorGlow from './components/CursorGlow.jsx';
 import { ArrowRightIcon, BookmarkIcon, ShieldIcon } from './components/Icons.jsx';
-import { getUserId } from './api.js';
+import { OFFLINE_MESSAGE, SERVER_MESSAGE, getUserId } from './api.js';
 import { LANGUAGES, makeT } from './i18n.js';
 import AmbientBackdrop from './components/AmbientBackdrop';
 
 
 // Left column on the input screen matching the Stitch "How it works" card.
-function HowItWorksPanel() {
+function HowItWorksPanel({ t }) {
+  const steps = [
+    { n: 1, title: t('input.how1_title'), text: t('input.how1_text') },
+    { n: 2, title: t('input.how2_title'), text: t('input.how2_text') },
+    { n: 3, title: t('input.how3_title'), text: t('input.how3_text') },
+  ];
   return (
     <section className="paper-card enter-3d relative flex flex-col gap-5 overflow-hidden p-6 sm:p-8 lg:sticky lg:top-24">
       <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-[#FF9933] via-white to-[#137333]" />
       <div>
         <span className="inline-block rounded-full bg-primary-tint px-3 py-1 text-body-sm font-medium text-on-primary-tint">
-          Free · Private · No middlemen
+          {t('input.free_badge')}
         </span>
         <h2 className="mt-4 font-headline text-2xl font-semibold text-light-on-surface">
-          How it works
+          {t('input.how_title')}
         </h2>
         <p className="mt-1 text-body-sm text-light-on-surface-variant">
-          Plain-language guidance built from official central and state scheme rules.
+          {t('input.how_intro')}
         </p>
       </div>
 
       <div className="space-y-5">
-        <div className="flex gap-3.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-light-primary text-xs font-semibold text-light-on-primary">
-            1
+        {steps.map((s) => (
+          <div key={s.n} className="flex gap-3.5">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-tint text-xs font-semibold text-on-primary-tint">
+              {s.n}
+            </div>
+            <div>
+              <h3 className="text-title-sm font-semibold text-light-on-surface">{s.title}</h3>
+              <p className="mt-0.5 text-body-sm text-light-on-surface-variant">{s.text}</p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-title-sm font-semibold text-light-on-surface">
-              Share your situation
-            </h3>
-            <p className="mt-0.5 text-body-sm text-light-on-surface-variant">
-              Mention age, work, family income, or schooling in your preferred language.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex gap-3.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-tint text-xs font-semibold text-on-primary-tint">
-            2
-          </div>
-          <div>
-            <h3 className="text-title-sm font-semibold text-light-on-surface">
-              Matched with official rules
-            </h3>
-            <p className="mt-0.5 text-body-sm text-light-on-surface-variant">
-              Your details are checked against published government notifications and criteria.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex gap-3.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-tint text-xs font-semibold text-on-primary-tint">
-            3
-          </div>
-          <div>
-            <h3 className="text-title-sm font-semibold text-light-on-surface">
-              Check eligibility &amp; dates
-            </h3>
-            <p className="mt-0.5 text-body-sm text-light-on-surface-variant">
-              Review likely eligible schemes, required documents, and last-verified dates.
-            </p>
-          </div>
-        </div>
+        ))}
       </div>
 
       <div className="border-t border-light-outline-variant pt-4 text-body-sm text-light-on-surface-variant">
-        Every result cites its official rule and verification date.
+        {t('input.how_footer')}
       </div>
     </section>
   );
@@ -101,7 +76,11 @@ function ScanningScreen({ language }) {
         : 'Matching against published central and state scheme rules';
 
   return (
-    <div className="paper-card enter-3d relative mx-auto flex max-w-2xl flex-col items-center justify-center overflow-hidden px-6 py-16 text-center">
+    <div
+      role="status"
+      aria-live="polite"
+      className="paper-card enter-3d relative mx-auto flex max-w-2xl flex-col items-center justify-center overflow-hidden px-6 py-16 text-center"
+    >
       <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-[#FF9933] via-white to-[#137333]" />
 
       <div className="relative flex h-44 w-44 items-center justify-center">
@@ -145,32 +124,53 @@ function ScanningScreen({ language }) {
 
 export default function App() {
   const [userId] = useState(getUserId);
-  const [language, setLanguage] = useState('en');
+  const [language, setLanguage] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cwy_language');
+      if (saved && LANGUAGES.some((l) => l.value === saved)) return saved;
+    } catch (_) {
+      // Storage unavailable; use English.
+    }
+    return 'en';
+  });
   const [screen, setScreen] = useState('start');
   const [analysis, setAnalysis] = useState(null);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState('');
-  const scanTimerRef = useRef(null);
 
   useEffect(() => {
-    return () => {
-      if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
-    };
-  }, []);
+    document.documentElement.lang = language;
+    try {
+      localStorage.setItem('cwy_language', language);
+    } catch (_) {
+      // Storage unavailable; the language lasts for this page load only.
+    }
+  }, [language]);
 
   const t = useMemo(() => makeT(language), [language]);
   const langLabel = (LANGUAGES.find((l) => l.value === language) || LANGUAGES[0]).label;
+
+  function showError(message) {
+    if (message === OFFLINE_MESSAGE || message.startsWith(OFFLINE_MESSAGE)) {
+      setError(t('error.offline'));
+    } else if (message.startsWith(SERVER_MESSAGE)) {
+      setError(t('error.server'));
+    } else {
+      setError(message);
+    }
+    setScreen((prev) => (prev === 'scanning' ? 'input' : prev));
+  }
+
+  function handleScanStart() {
+    setError('');
+    setScreen('scanning');
+  }
 
   function handleResult(res) {
     setError('');
     setAnalysis(res);
     if (res.language) setLanguage(res.language);
-    setScreen('scanning');
-
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
-    scanTimerRef.current = setTimeout(() => {
-      setScreen('results');
-    }, 1800);
+    setScreen('results');
   }
 
   function handleUpdate(res) {
@@ -184,7 +184,6 @@ export default function App() {
   }
 
   function restart() {
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
     setError('');
     setAnalysis(null);
     setSelected(null);
@@ -192,7 +191,6 @@ export default function App() {
   }
 
   function goStart() {
-    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
     setError('');
     setScreen('start');
   }
@@ -241,7 +239,6 @@ export default function App() {
                 type="button"
                 className="btn-ghost"
                 onClick={() => {
-                  if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
                   setError('');
                   setScreen('applications');
                 }}
@@ -298,20 +295,21 @@ export default function App() {
                     onClick={goStart}
                     className="inline-flex items-center gap-1.5 font-medium text-light-on-surface-variant transition-colors hover:text-light-primary"
                   >
-                    ← Change language ({langLabel})
+                    ← {t('input.change_language').replace('{lang}', langLabel)}
                   </button>
-                  <span>Step 2 of 3</span>
+                  <span>{t('input.step')}</span>
                 </div>
 
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-8">
-                  <HowItWorksPanel />
+                  <HowItWorksPanel t={t} />
                   <div className="paper-card enter-3d enter-3d-delay relative overflow-hidden p-6 sm:p-8">
                     <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-[#FF9933] via-white to-[#137333]" />
                     <Input
                       language={language}
                       onLanguage={setLanguage}
+                      onScanStart={handleScanStart}
                       onResult={handleResult}
-                      onError={setError}
+                      onError={showError}
                       t={t}
                     />
                   </div>
@@ -331,7 +329,7 @@ export default function App() {
                     warnings={analysis.warnings || []}
                     language={language}
                     onUpdate={handleUpdate}
-                    onError={setError}
+                    onError={showError}
                     t={t}
                   />
                 </div>
@@ -351,6 +349,7 @@ export default function App() {
               <div key="applications" className="paper-card enter-3d p-6 sm:p-8">
                 <MyApplications
                   userId={userId}
+                  language={language}
                   onBack={() => setScreen(analysis ? 'results' : 'input')}
                   t={t}
                 />

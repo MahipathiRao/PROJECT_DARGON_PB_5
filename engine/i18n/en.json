@@ -59,5 +59,9 @@
   "question.gender": "Are you a woman?",
   "question.has_bank_account": "Do you have a bank account?",
   "question.has_ration_card": "Do you have a ration card?",
-  "question.has_disability": "Do you have a disability certificate (any percentage)?"
+  "question.has_disability": "Do you have a disability certificate (any percentage)?",
+  "eligibility_source.dataset": "Dataset eligibility criteria",
+  "eligibility_source.dataset_curated": "Dataset eligibility criteria; curated rules",
+  "reminder.deadline": "Deadline {date} for {name}",
+  "reminder.followup": "Follow up on {name} (applied on {date})"
 }

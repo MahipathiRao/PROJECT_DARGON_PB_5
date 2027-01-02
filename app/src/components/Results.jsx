@@ -1,6 +1,5 @@
 // Results: Full-width responsive Blocks Grid with staggered entrance & booklet unfold.
 import { useState } from 'react';
-import { getSchemeText } from '../schemeTranslations';
 
 const VERDICT_STYLE = {
   likely_eligible: {
@@ -55,11 +54,12 @@ function SourceLine({ source, t }) {
   );
 }
 
-function ResultBlock({ scheme, language, index, expanded, onToggle, onOpenScheme, t }) {
+function ResultBlock({ scheme, index, expanded, onToggle, onOpenScheme, t }) {
   const style = VERDICT_STYLE[scheme.verdict] || VERDICT_STYLE.needs_verification;
   const reasons = scheme.reasons || [];
   const unresolved = scheme.unresolved_conditions || [];
-  const schemeText = getSchemeText(scheme, language);
+  const topReason =
+    (reasons.find((r) => r.result === 'PASS') || reasons[0] || {}).text || '';
 
   return (
     <article
@@ -85,11 +85,19 @@ function ResultBlock({ scheme, language, index, expanded, onToggle, onOpenScheme
 
         {/* Title & Benefit */}
         <h3 className="font-headline text-title-lg font-semibold leading-snug text-light-on-surface">
-          {schemeText.name}
+          {scheme.name}
         </h3>
         <p className="mt-2 text-body-md leading-relaxed text-light-on-surface-variant">
-          {schemeText.benefit}
+          {scheme.benefit}
         </p>
+        {topReason && (
+          <p className="mt-3 rounded-r-md border-l-2 border-light-primary/60 bg-light-surface-container-low px-3 py-1.5 text-body-sm leading-snug text-light-on-surface">
+            <span className="font-semibold uppercase tracking-[0.1em] text-light-primary">
+              {t('results.why')}:{' '}
+            </span>
+            {topReason}
+          </p>
+        )}
       </div>
 
       {/* Expandable Reasons Booklet / Dossier */}
@@ -198,6 +206,23 @@ export default function Results({ data, language, onOpenScheme, t }) {
   const results = data.results || [];
   const notMatching = data.not_matching || [];
   const [expandedId, setExpandedId] = useState(null);
+  const [query, setQuery] = useState('');
+  const [level, setLevel] = useState('all');
+
+  const q = query.trim().toLowerCase();
+  const filtered = results.filter((s) => {
+    if (level !== 'all' && s.level !== level) return false;
+    if (!q) return true;
+    return (
+      String(s.name || '').toLowerCase().includes(q) ||
+      String(s.benefit || '').toLowerCase().includes(q)
+    );
+  });
+  const filters = [
+    { value: 'all', label: t('results.filter_all') },
+    { value: 'central', label: t('results.filter_central') },
+    { value: 'state', label: t('results.filter_state') },
+  ];
 
   return (
     <section className="editorial-enter w-full">
@@ -213,7 +238,7 @@ export default function Results({ data, language, onOpenScheme, t }) {
               {data.selection_note}
             </p>
           )}
-          {language && language !== 'en' && (
+          {language && language !== 'en' && !data.schemes_translated && (
             <p className="mt-2 text-body-md leading-snug text-light-on-surface-variant">
               {t('results.english_note')}
             </p>
@@ -223,7 +248,9 @@ export default function Results({ data, language, onOpenScheme, t }) {
 
       {/* Meta Row + Hairline */}
       <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 pb-3">
-        <p className="kicker">{t('results.match_count').replace('{n}', results.length)}</p>
+        <p className="kicker" aria-live="polite">
+          {t('results.match_count').replace('{n}', filtered.length)}
+        </p>
         {notMatching.length > 0 && (
           <button
             type="button"
@@ -235,6 +262,33 @@ export default function Results({ data, language, onOpenScheme, t }) {
           </button>
         )}
       </div>
+
+      {results.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            className="field max-w-xs"
+            aria-label={t('results.search_placeholder')}
+            placeholder={t('results.search_placeholder')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2" role="group">
+            {filters.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={level === f.value}
+                className={level === f.value ? 'pill-active' : 'pill'}
+                onClick={() => setLevel(f.value)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="hairline-draw mb-6 h-px w-full bg-light-outline-variant" />
 
       {results.length === 0 && (
@@ -243,13 +297,18 @@ export default function Results({ data, language, onOpenScheme, t }) {
         </p>
       )}
 
+      {results.length > 0 && filtered.length === 0 && (
+        <p className="mt-8 text-body-lg italic text-light-on-surface-variant">
+          {t('results.no_filter_match')}
+        </p>
+      )}
+
       {/* Full-Width Responsive Blocks Grid */}
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {results.map((scheme, i) => (
+        {filtered.map((scheme, i) => (
           <ResultBlock
             key={scheme.scheme_id}
             scheme={scheme}
-            language={language}
             index={i}
             expanded={expandedId === scheme.scheme_id}
             onToggle={() =>
@@ -268,28 +327,25 @@ export default function Results({ data, language, onOpenScheme, t }) {
             {t('results.not_matching')}
           </h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {notMatching.map((s, i) => {
-              const sText = getSchemeText(s, language);
-              return (
-                <div
-                  key={s.scheme_id}
-                  className="scheme-card-animated rounded-xl border border-light-outline-variant/70 bg-white/70 p-4"
-                  style={{ animationDelay: `${i * 50}ms` }}
-                >
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-mono text-body-sm text-light-on-surface-variant/70">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <p className="text-title-md font-semibold text-light-on-surface">{sText.name}</p>
-                  </div>
-                  <ul className="mt-2 list-disc pl-8 text-body-sm text-light-on-surface-variant">
-                    {(s.reasons || []).map((r, idx) => (
-                      <li key={idx}>{typeof r === 'string' ? r : r.explanation || r.text || ''}</li>
-                    ))}
-                  </ul>
+            {notMatching.map((s, i) => (
+              <div
+                key={s.scheme_id}
+                className="scheme-card-animated rounded-xl border border-light-outline-variant/70 bg-white/70 p-4"
+                style={{ animationDelay: `${i * 50}ms` }}
+              >
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-mono text-body-sm text-light-on-surface-variant/70">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <p className="text-title-md font-semibold text-light-on-surface">{s.name}</p>
                 </div>
-              );
-            })}
+                <ul className="mt-2 list-disc pl-8 text-body-sm text-light-on-surface-variant">
+                  {(s.reasons || []).map((r, idx) => (
+                    <li key={idx}>{typeof r === 'string' ? r : r.explanation || r.text || ''}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
       )}

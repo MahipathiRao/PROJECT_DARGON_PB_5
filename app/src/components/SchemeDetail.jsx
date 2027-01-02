@@ -1,11 +1,12 @@
 // Scheme detail: documents checklist, numbered steps, where to apply, deadline, tracker form and reminders.
 import { useEffect, useState } from 'react';
 import { getTracker, icsUrl, saveTracker } from '../api.js';
+import { statusLabel } from '../i18n.js';
 
 // Status values are stored by the API in English; only the label changes with the language.
 const STATUSES = ['Not Started', 'Documents Ready', 'Applied', 'Follow-up Due', 'Completed'];
 
-export default function SchemeDetail({ scheme, userId, onBack, t }) {
+export default function SchemeDetail({ scheme, userId, language, onBack, t }) {
   const checklist = scheme.checklist || {};
   const documents = checklist.documents || [];
   const steps = checklist.steps || scheme.steps || [];
@@ -15,12 +16,13 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
   const [applicationId, setApplicationId] = useState('');
   const [appliedOn, setAppliedOn] = useState('');
   const [saveMsg, setSaveMsg] = useState('');
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [reminders, setReminders] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
-    getTracker(userId)
+    getTracker(userId, language)
       .then((res) => {
         if (!cancelled) setReminders(res.reminders || []);
       })
@@ -30,7 +32,7 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, language]);
 
   async function handleSave(e) {
     e.preventDefault();
@@ -51,6 +53,32 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
   }
 
   const deadline = scheme.deadline || scheme.deadline_date;
+
+  function copyChecklist() {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const docLines = documents.map(
+      (d, i) => `${i + 1}. ${typeof d === 'string' ? d : d.label}`
+    );
+    const stepLines = steps.map(
+      (s, i) => `${i + 1}. ${String(s).replace(/^\s*\d+[.)]\s*/, '')}`
+    );
+    const textToCopy = [
+      scheme.name || '',
+      '',
+      `${t('detail.documents')}:`,
+      ...docLines,
+      '',
+      `${t('detail.steps')}:`,
+      ...stepLines,
+    ].join('\n');
+    navigator.clipboard
+      .writeText(textToCopy)
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      })
+      .catch(() => {});
+  }
 
   return (
     <section className="space-y-8">
@@ -105,7 +133,19 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
           </div>
 
           <div>
-            <h3 className="kicker mb-3">{t('detail.steps')}</h3>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="kicker">{t('detail.steps')}</h3>
+              {documents.length > 0 && (
+                <button type="button" className="btn-ghost px-3 py-1 text-body-sm" onClick={copyChecklist}>
+                  {t('detail.copy')}
+                </button>
+              )}
+            </div>
+            {copied && (
+              <p className="mb-3 text-body-sm font-semibold text-[#0D5325]" role="status">
+                {t('detail.copied')}
+              </p>
+            )}
             <ol className="space-y-4">
               {steps.map((step, i) => (
                 <li key={i} className="flex gap-4">
@@ -141,6 +181,19 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
             </dd>
           </div>
         </dl>
+
+        {scheme.official_source && (
+          <p className="mt-4">
+            <a
+              className="ink-link text-body-md font-semibold"
+              href={scheme.official_source}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t('results.official_link')} ↗
+            </a>
+          </p>
+        )}
       </div>
 
       <div className="lift-3d rounded-lg border border-light-outline-variant bg-light-surface-container-low/60 p-5">
@@ -160,7 +213,7 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {statusLabel(language, s)}
                 </option>
               ))}
             </select>
@@ -196,10 +249,12 @@ export default function SchemeDetail({ scheme, userId, onBack, t }) {
           </div>
         </form>
         {saveMsg && (
-          <p className="mt-4 text-body-md font-semibold text-[#0D5325]">{saveMsg}</p>
+          <p className="mt-4 text-body-md font-semibold text-[#0D5325]" role="status">
+            {saveMsg}
+          </p>
         )}
         <p className="mt-6">
-          <a className="btn-link" href={icsUrl(userId)}>
+          <a className="btn-link" href={icsUrl(userId, language)}>
             {t('detail.ics')}
           </a>
         </p>
