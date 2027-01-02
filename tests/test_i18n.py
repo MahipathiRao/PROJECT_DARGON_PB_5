@@ -15,7 +15,10 @@ from engine.i18n import (  # noqa: E402
     SUPPORTED_LANGUAGES,
     all_keys,
     catalog,
+    has_scheme_translations,
+    localize_scheme,
     normalize_language,
+    scheme_catalog,
     t,
     value_label,
 )
@@ -98,3 +101,67 @@ def test_source_line_matches_the_scheme_file():
         scheme = schemes[result["scheme_id"]]
         assert result["source"]["url"] == scheme["official_source"]
         assert result["source"]["last_verified"] == scheme["last_verified"]
+
+
+def _collect_rule_ids(rules):
+    ids = {}
+    for rule in rules or []:
+        if rule.get("id") and rule.get("text"):
+            ids[rule["id"]] = rule["text"]
+        for key in ("all_of", "any_of"):
+            if key in rule:
+                ids.update(_collect_rule_ids(rule[key]))
+    return ids
+
+
+@pytest.mark.parametrize("language", ["te", "hi"])
+def test_scheme_catalog_parity_and_analyze_flag(language):
+    assert has_scheme_translations(language) is True
+    cat = scheme_catalog(language)
+    schemes = {s["scheme_id"]: s for s in load_schemes()}
+    assert set(cat) == set(schemes)
+
+    for sid, scheme in schemes.items():
+        tr = cat[sid]
+        for field in (
+            "name",
+            "benefit",
+            "where_to_apply",
+            "terms_and_conditions",
+            "does_not_provide",
+            "when_it_may_help",
+            "deadline",
+        ):
+            if scheme.get(field):
+                assert isinstance(tr.get(field), str) and tr[field].strip(), (language, sid, field)
+        for field in ("documents", "steps", "unresolved_conditions"):
+            expected = scheme.get(field) or []
+            if expected:
+                actual = tr.get(field)
+                assert isinstance(actual, list) and len(actual) == len(expected), (
+                    language,
+                    sid,
+                    field,
+                )
+                assert all(isinstance(x, str) and x.strip() for x in actual), (
+                    language,
+                    sid,
+                    field,
+                )
+        expected_rules = _collect_rule_ids(scheme.get("rules"))
+        if expected_rules:
+            actual_rules = tr.get("rules")
+            assert isinstance(actual_rules, dict), (language, sid, "rules")
+            assert set(actual_rules) == set(expected_rules), (language, sid, "rules")
+            assert all(isinstance(v, str) and v.strip() for v in actual_rules.values()), (
+                language,
+                sid,
+                "rules",
+            )
+
+        localized = localize_scheme(scheme, language)
+        assert localized["name"] == tr["name"]
+        assert localized["name"] != scheme["name"] or sid == "pm_kisan"
+
+    output = analyze(TEXT, language=language)
+    assert output["schemes_translated"] is True

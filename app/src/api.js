@@ -1,15 +1,19 @@
 // API client: the ONLY module in the frontend that calls fetch. All URLs are relative (/api).
 // Non-OK responses throw an Error with the server's detail (or statusText) and a numeric .status.
 
-const OFFLINE_MESSAGE =
-  'Cannot reach the service. Start the API (python scripts/dev.py) and try again.';
-const SERVER_MESSAGE =
-  'The service is not available right now. Please try again in a moment. If it stays down, restart the API with python scripts/dev.py.';
+// Set VITE_API_BASE when the API runs on another host, for example https://my-api.example.com.
+// Leave it empty when the API is on the same origin.
+const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+
+export const OFFLINE_MESSAGE =
+  'Cannot reach the service. Check your internet connection and try again.';
+export const SERVER_MESSAGE =
+  'The service is not available right now. Please try again in a moment.';
 
 async function request(path, options = {}) {
   let res;
   try {
-    res = await fetch(path, options);
+    res = await fetch(`${API_BASE}${path}`, options);
   } catch (_) {
     // The API is down, or the network is off. The proxy cannot reach port 8000.
     const offline = new Error(OFFLINE_MESSAGE);
@@ -59,25 +63,24 @@ export function answers(profile, answerMap, language = 'en') {
   return postJson('/api/answers', { profile, answers: answerMap, language });
 }
 
-// Not in the current backend contract; assumes GET /api/schemes/{id}.
-export function getScheme(id) {
-  return request(`/api/schemes/${encodeURIComponent(id)}`);
+export function getScheme(id, language = 'en') {
+  return request(`/api/schemes/${encodeURIComponent(id)}?language=${encodeURIComponent(language)}`);
 }
 
 export function saveTracker(entry) {
   return postJson('/api/tracker', entry);
 }
 
-export function getTracker(userId) {
-  return request(`/api/tracker/${encodeURIComponent(userId)}`);
+export function getTracker(userId, language = 'en') {
+  return request(`/api/tracker/${encodeURIComponent(userId)}?language=${encodeURIComponent(language)}`);
 }
 
 export function reportOutdated(schemeId, note = '') {
   return postJson('/api/report-outdated', { scheme_id: schemeId, note });
 }
 
-export function icsUrl(userId) {
-  return `/api/reminders/ics?user_id=${encodeURIComponent(userId)}`;
+export function icsUrl(userId, language = 'en') {
+  return `${API_BASE}/api/reminders/ics?user_id=${encodeURIComponent(userId)}&language=${encodeURIComponent(language)}`;
 }
 
 export function getUserId() {

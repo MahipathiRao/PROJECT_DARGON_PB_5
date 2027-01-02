@@ -6,6 +6,7 @@ export default function ErrorBanner({ message, onClose, t }) {
   return (
     <div
       role="alert"
+      aria-live="assertive"
       className="mb-5 flex items-start justify-between gap-4 rounded-lg border border-[#F3C9C4] bg-[#FBE7E3] px-5 py-4 shadow-[0_14px_30px_-24px_rgba(122,42,34,0.7)]"
     >
       <span className="flex items-start gap-2.5 font-semibold text-[#7A2A22]">

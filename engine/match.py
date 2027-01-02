@@ -13,7 +13,14 @@ import yaml
 from engine.checklist import build_checklist
 from engine.extract_profile import _normalize_digits, extract_profile
 from engine.guardrails import check_wording, mask_sensitive
-from engine.i18n import normalize_language, t, value_label
+from engine.i18n import (
+    eligibility_source_label,
+    has_scheme_translations,
+    localize_scheme,
+    normalize_language,
+    t,
+    value_label,
+)
 from engine.schema import PROFILE_FIELDS, validate_scheme
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +86,11 @@ KEYWORD_GROUPS = {
             "degree",
             "bsc",
             "education",
+            "masters",
+            "postgraduate",
+            "pg",
+            "mtech",
+            "mba",
             "విద్యార్థి",
             "చదువు",
             "छात्र",
@@ -364,7 +376,7 @@ def _rule_source(scheme, language):
         "url": scheme.get("official_source"),
         "last_verified": scheme.get("last_verified"),
         "verified_by": scheme.get("verified_by") or None,
-        "eligibility_source": scheme.get("eligibility_source") or None,
+        "eligibility_source": eligibility_source_label(scheme.get("eligibility_source"), language),
         "criteria_text": scheme.get("criteria_text") or None,
     }
 
@@ -527,34 +539,35 @@ def _question_for(field, language="en"):
 
 
 def _scheme_result(scheme, relevance_score, verdict, reasons, language="en"):
+    localized = localize_scheme(scheme, language)
     return {
-        "scheme_id": scheme.get("scheme_id"),
-        "name": scheme.get("name"),
-        "level": scheme.get("level"),
-        "state": scheme.get("state"),
-        "category": scheme.get("category"),
-        "benefit": scheme.get("benefit"),
-        "official_source": scheme.get("official_source"),
-        "last_verified": scheme.get("last_verified"),
-        "rule_conversion_status": scheme.get("rule_conversion_status"),
-        "manual_verification_required": bool(scheme.get("manual_verification_required")),
-        "unresolved_conditions": list(scheme.get("unresolved_conditions") or []),
+        "scheme_id": localized.get("scheme_id"),
+        "name": localized.get("name"),
+        "level": localized.get("level"),
+        "state": localized.get("state"),
+        "category": localized.get("category"),
+        "benefit": localized.get("benefit"),
+        "official_source": localized.get("official_source"),
+        "last_verified": localized.get("last_verified"),
+        "rule_conversion_status": localized.get("rule_conversion_status"),
+        "manual_verification_required": bool(localized.get("manual_verification_required")),
+        "unresolved_conditions": list(localized.get("unresolved_conditions") or []),
         "verdict": verdict,
         "verdict_label": t(f"verdict.{verdict}", language),
-        "source": _rule_source(scheme, language),
+        "source": _rule_source(localized, language),
         "relevance": relevance_score,
         "reasons": reasons,
-        "documents": scheme.get("documents") or [],
-        "steps": scheme.get("steps") or [],
-        "deadline": scheme.get("deadline"),
-        "deadline_date": scheme.get("deadline_date"),
+        "documents": localized.get("documents") or [],
+        "steps": localized.get("steps") or [],
+        "deadline": localized.get("deadline"),
+        "deadline_date": localized.get("deadline_date"),
         "context": {
-            "where_to_apply": scheme.get("where_to_apply"),
-            "terms_and_conditions": scheme.get("terms_and_conditions"),
-            "does_not_provide": scheme.get("does_not_provide"),
-            "when_it_may_help": scheme.get("when_it_may_help"),
+            "where_to_apply": localized.get("where_to_apply"),
+            "terms_and_conditions": localized.get("terms_and_conditions"),
+            "does_not_provide": localized.get("does_not_provide"),
+            "when_it_may_help": localized.get("when_it_may_help"),
         },
-        "checklist": build_checklist(scheme),
+        "checklist": build_checklist(localized),
     }
 
 
@@ -595,13 +608,14 @@ def analyze(text, language="en", profile_overrides=None):
     not_matching = []
     for scheme in load_schemes():
         rel = relevance(scheme, text_lower, profile)
-        verdict, reasons = scheme_verdict(scheme, profile, language)
+        localized_scheme = localize_scheme(scheme, language)
+        verdict, reasons = scheme_verdict(localized_scheme, profile, language)
         result = _scheme_result(scheme, rel, verdict, reasons, language)
         if rel > 0 and verdict == "not_eligible":
             not_matching.append(
                 {
                     "scheme_id": scheme.get("scheme_id"),
-                    "name": scheme.get("name"),
+                    "name": result["name"],
                     "reasons": [r for r in reasons if r["result"] == "FAIL"],
                 }
             )
@@ -635,6 +649,7 @@ def analyze(text, language="en", profile_overrides=None):
 
     output = {
         "language": language,
+        "schemes_translated": has_scheme_translations(language),
         "profile": profile,
         "warnings": warnings,
         "missing_fields": missing,
