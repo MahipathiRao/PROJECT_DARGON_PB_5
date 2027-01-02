@@ -1,6 +1,10 @@
 // API client: the ONLY module in the frontend that calls fetch. All URLs are relative (/api).
 // Non-OK responses throw an Error with the server's detail (or statusText) and a numeric .status.
 
+// Set VITE_API_BASE when the API runs on another host, for example https://my-api.example.com.
+// Leave it empty when the API is on the same origin.
+const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+
 export const OFFLINE_MESSAGE =
   'Cannot reach the service. Check your internet connection and try again.';
 export const SERVER_MESSAGE =
@@ -9,7 +13,7 @@ export const SERVER_MESSAGE =
 async function request(path, options = {}) {
   let res;
   try {
-    res = await fetch(path, options);
+    res = await fetch(`${API_BASE}${path}`, options);
   } catch (_) {
     // The API is down, or the network is off. The proxy cannot reach port 8000.
     const offline = new Error(OFFLINE_MESSAGE);
@@ -76,7 +80,7 @@ export function reportOutdated(schemeId, note = '') {
 }
 
 export function icsUrl(userId, language = 'en') {
-  return `/api/reminders/ics?user_id=${encodeURIComponent(userId)}&language=${encodeURIComponent(language)}`;
+  return `${API_BASE}/api/reminders/ics?user_id=${encodeURIComponent(userId)}&language=${encodeURIComponent(language)}`;
 }
 
 export function getUserId() {

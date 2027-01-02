@@ -103,7 +103,7 @@ export default function LanguageDisc({ language, onLanguage, t }) {
             style={{ transform: 'scale(0.83) translateY(-20px)' }}
           >
             <TiltImage
-              src="/images/parliament-etching.jpg"
+              src={`${import.meta.env.BASE_URL}images/parliament-etching.jpg`}
               className="flex h-full w-full items-center justify-center"
               frameClassName="flex h-full w-full items-center justify-center"
               imgClassName="pointer-events-none h-full w-full select-none object-cover object-center mix-blend-multiply opacity-65 grayscale contrast-110"

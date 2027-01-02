@@ -8,7 +8,7 @@ export default function AmbientBackdrop() {
     >
       {/* 1. Continuous Full-Width Watercolor AP Landscape */}
       <img
-        src="/images/ap-bg1.png"
+        src={`${import.meta.env.BASE_URL}images/ap-bg1.png`}
         alt=""
         className="ap-bg-kenburns h-full w-full object-cover object-bottom opacity-95"
       />
